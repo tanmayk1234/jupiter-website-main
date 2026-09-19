@@ -16,9 +16,16 @@
  *
  * Never commit the filled-in version. .gitignore already excludes it.
  *
- * Settings come from Hostinger: hPanel -> Emails -> the mailbox -> Configuration
- * settings. Outgoing is smtp.hostinger.com on port 465 with SSL, and the
- * username is the full address.
+ * jupiterengg.co.in receives mail through Google Workspace (its MX record is
+ * SMTP.GOOGLE.COM), so admin@jupiterengg.co.in is a Google mailbox, not a
+ * Hostinger one. Sending must therefore authenticate against smtp.gmail.com --
+ * smtp.hostinger.com has no such account and answers every login with
+ * "login rejected".
+ *
+ * The password below is NOT the Google account password. Google refuses those
+ * over SMTP. Generate a 16-character App Password instead:
+ *   myaccount.google.com/apppasswords  (needs 2-Step Verification switched on)
+ * Paste it without the spaces Google shows.
  */
 
 return [
@@ -37,8 +44,8 @@ return [
     'from_name' => 'Jupiter Website',
 
     // --- how it is sent ------------------------------------------------------
-    'host' => 'smtp.hostinger.com',
+    'host' => 'smtp.gmail.com',
     'port' => 465,                          // 465 = SSL. Use 587 for STARTTLS.
     'user' => 'admin@jupiterengg.co.in',    // the full address, not just "admin"
-    'pass' => 'PUT-THE-MAILBOX-PASSWORD-HERE',
+    'pass' => 'PUT-THE-16-CHAR-APP-PASSWORD-HERE',
 ];
