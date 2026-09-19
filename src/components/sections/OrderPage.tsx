@@ -99,7 +99,10 @@ export default function OrderPage() {
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
               </div>
-              <h2 className="font-semibold text-2xl tracking-tight">{t("order_form_success")}</h2>
+              <div className="flex flex-col gap-2 max-w-[38ch]">
+                <h2 className="font-semibold text-2xl tracking-tight">{t("order_form_success")}</h2>
+                <p className="text-black/60 text-base leading-relaxed">{t("order_form_success_note")}</p>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-8">
