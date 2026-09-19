@@ -2,6 +2,10 @@ import { useTranslation } from "../providers/LanguageContext";
 import { PlusIcon, CloseIcon, StarIcon } from "../ui/icons";
 import GridLine from "../ui/GridLine";
 
+const CARD = "bg-white rounded-2xl p-5 md:p-6 flex items-start gap-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)]";
+const BADGE = "w-8 h-8 rounded-xl flex items-center justify-center shrink-0";
+const CARD_TEXT = "font-display text-[14px] md:text-[15px] text-black/90 leading-[1.5] mt-1 font-medium";
+
 export default function CTASection({ onNavigate }: { onNavigate?: () => void }) {
   const { language, t } = useTranslation();
 
@@ -51,75 +55,58 @@ export default function CTASection({ onNavigate }: { onNavigate?: () => void }) 
             </p>
           </div>
 
-          {/* Comparison Table */}
-          <div className="relative z-10 max-w-[1000px] mx-auto">
-            {/* Table Headers */}
-            <div className="max-md:hidden grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 mb-6 relative">
-              
-              {/* Left Header */}
-              <div className="flex flex-col items-center md:items-center text-center">
-                <h3 className="font-display font-semibold text-[20px] md:text-[22px] text-black">{t("cta_table_isolated_title")}</h3>
-                <p className="font-display text-[13px] md:text-[14px] text-black/50 mt-1">{t("cta_table_isolated_sub")}</p>
+          {/* Comparison Table
+
+              One flat list of 10 items — heading, four cards, heading, four
+              cards — laid out two ways. Stacked below md, so each heading sits
+              directly above the four cards it describes, which is the only
+              reading order that makes sense in one column. From md the same
+              list becomes a five-row grid filled COLUMN-first, which puts the
+              catalog side in the left column and the Jupiter side in the
+              right, each pair sharing a row and therefore a height. The rows
+              are auto-sized on purpose: grid-rows-5 would be 1fr tracks and
+              would level every row to the tallest card. */}
+          <div className="relative z-10 max-w-[1000px] mx-auto flex flex-col gap-3.5 md:grid md:grid-cols-2 md:grid-rows-[repeat(5,auto)] md:grid-flow-col md:gap-x-12 md:gap-y-3.5">
+
+            {/* Left Header */}
+            <div className="flex flex-col items-center text-center md:mb-2.5">
+              <h3 className="font-display font-semibold text-[20px] md:text-[22px] text-black">{t("cta_table_isolated_title")}</h3>
+              <p className="font-display text-[13px] md:text-[14px] text-black/50 mt-1">{t("cta_table_isolated_sub")}</p>
+            </div>
+
+            {localizedComparisons.map((item, i) => (
+              <div key={`bad-${i}`} className={CARD}>
+                <div className={`${BADGE} bg-[#FFE9E0] text-[#FF5A00]`}>
+                  <CloseIcon size={12} />
+                </div>
+                <p className={CARD_TEXT}>{item.bad}</p>
               </div>
-              
-              {/* Right Header */}
-              <div className="flex flex-col items-center md:items-center text-center relative">
-                {/* Spark Icon */}
-                <div className="hidden md:block absolute -left-10 lg:-left-12 top-0 w-10 h-10 text-black">
+            ))}
+
+            {/* Right Header */}
+            <div className="flex flex-col items-center text-center relative max-md:mt-7 md:mb-2.5">
+              {/* Spark Icon — floated out to the side from md, where there is
+                  room for it; inline beside the heading on a phone. */}
+              <div className="max-md:hidden absolute -left-10 lg:-left-12 top-0 w-10 h-10 text-black">
+                <StarIcon className="w-full h-full text-black" />
+              </div>
+              <h3 className="font-display font-semibold text-[20px] md:text-[22px] text-black">
+                <span className="md:hidden inline-block align-[-0.15em] w-[18px] h-[18px] mr-1.5">
                   <StarIcon className="w-full h-full text-black" />
-                </div>
-                <h3 className="font-display font-semibold text-[20px] md:text-[22px] text-black">{t("cta_table_wgb_title")}</h3>
-                <p className="font-display text-[13px] md:text-[14px] text-black/50 mt-1">{t("cta_table_wgb_sub")}</p>
-              </div>
-              
+                </span>
+                {t("cta_table_wgb_title")}
+              </h3>
+              <p className="font-display text-[13px] md:text-[14px] text-black/50 mt-1">{t("cta_table_wgb_sub")}</p>
             </div>
 
-            {/* Below md the two column headings cannot sit above their own
-                lists: the grid collapses to one column and the bad/good cards
-                interleave, so each heading ends up over the wrong card. The
-                header row is hidden there and the pairing is stated once here
-                instead, against the same two icons the cards carry. */}
-            <div className="md:hidden flex flex-col gap-2.5 mb-5">
-              <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg bg-[#FFE9E0] text-[#FF5A00] flex items-center justify-center shrink-0">
-                  <CloseIcon size={11} />
+            {localizedComparisons.map((item, i) => (
+              <div key={`good-${i}`} className={CARD}>
+                <div className={`${BADGE} bg-black text-white`}>
+                  <PlusIcon size={12} />
                 </div>
-                <span className="font-display text-[13px] font-semibold text-black/70">{t("cta_table_isolated_title")}</span>
+                <p className={CARD_TEXT}>{item.good}</p>
               </div>
-              <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
-                  <PlusIcon size={11} />
-                </div>
-                <span className="font-display text-[13px] font-semibold text-black/70">{t("cta_table_wgb_title")}</span>
-              </div>
-            </div>
-
-            {/* Table Rows */}
-            <div className="flex flex-col gap-3.5">
-              {localizedComparisons.map((item, i) => (
-                <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-3.5 md:gap-12">
-                  {/* Bad Card */}
-                  <div className="bg-white rounded-2xl p-5 md:p-6 flex items-start gap-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
-                    <div className="w-8 h-8 rounded-xl bg-[#FFE9E0] text-[#FF5A00] flex items-center justify-center shrink-0">
-                      <CloseIcon size={12} />
-                    </div>
-                    <p className="font-display text-[14px] md:text-[15px] text-black/90 leading-[1.5] mt-1 font-medium">
-                      {item.bad}
-                    </p>
-                  </div>
-
-                  {/* Good Card */}
-                  <div className="bg-white rounded-2xl p-5 md:p-6 flex items-start gap-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
-                    <div className="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center shrink-0">
-                      <PlusIcon size={12} />
-                    </div>
-                    <p className="font-display text-[14px] md:text-[15px] text-black/90 leading-[1.5] mt-1 font-medium">
-                      {item.good}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
           
           <div className="mt-16 flex justify-center relative z-10">
