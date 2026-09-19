@@ -72,7 +72,7 @@ export default function Footer({ onViewChange }: FooterProps) {
           <p className="font-semibold text-lg text-[#0028FF]">Jupiter Engineering Solutions</p>
           <p><strong>Registered Office & Factory:</strong> Gat No. 20/5, Besides Caves County Resorts, Mumbai Agra Highway, Villholi, Nashik - 422010, Maharashtra, India.</p>
           <p><strong>Partners:</strong> Ravindra Mundada, Viraj Mundada</p>
-          <p><strong>Contact Info:</strong> jupiterengg18@gmail.com | +91 8600031275 / +91 9766963331</p>
+          <p><strong>Contact Info:</strong> admin@jupiterengg.co.in | +91 8600031275 / +91 9766963331</p>
           <p><strong>Certifications:</strong> Design & fabrication facility.</p>
         </>
       ) : language === "gu" ? (
@@ -80,7 +80,7 @@ export default function Footer({ onViewChange }: FooterProps) {
           <p className="font-semibold text-lg text-[#0028FF]">જ્યુપિટર એન્જિનિયરિંગ સોલ્યુશન્સ</p>
           <p><strong>રજિસ્ટર્ડ ઓફિસ અને ફેક્ટરી:</strong> ગેટ નં. ૨૦/૫, કેવ્ઝ કાઉન્ટી રિસોર્ટ્સ પાસે, મુંબઈ આગ્રા હાઇવે, વિલ્હોળી, નાશિક - ૪૨૨૦૧૦, મહારાષ્ટ્ર, ભારત.</p>
           <p><strong>ભાગીદારો:</strong> રવિન્દ્ર મુંદડા, વિરાજ મુંદડા</p>
-          <p><strong>સંપર્ક:</strong> jupiterengg18@gmail.com | +91 8600031275 / +91 9766963331</p>
+          <p><strong>સંપર્ક:</strong> admin@jupiterengg.co.in | +91 8600031275 / +91 9766963331</p>
           <p><strong>પ્રમાણપત્ર:</strong> ડિઝાઇન અને ફેબ્રિકેશન સુવિધા.</p>
         </>
       ) : (
@@ -88,7 +88,7 @@ export default function Footer({ onViewChange }: FooterProps) {
           <p className="font-semibold text-lg text-[#0028FF]">జూపిటర్ ఇంజనీరింగ్ సొల్యూషన్స్</p>
           <p><strong>రిజిస్టర్డ్ ఆఫీస్ & ఫ్యాక్టరీ:</strong> గేట్ నం. 20/5, కేవ్స్ కౌంటీ రిసార్ట్స్ పక్కన, ముంబై ఆగ్రా హైవే, విల్హోళీ, నాశిక్ - 422010, మహారాష్ట్ర, భారతదేశం.</p>
           <p><strong>భాగస్వాములు:</strong> రవీంద్ర ముందాడ, విరాజ్ ముందాడ</p>
-          <p><strong>సంప్రదించండి:</strong> jupiterengg18@gmail.com | +91 8600031275 / +91 9766963331</p>
+          <p><strong>సంప్రదించండి:</strong> admin@jupiterengg.co.in | +91 8600031275 / +91 9766963331</p>
           <p><strong>ధృవీకరణలు:</strong> డిజైన్ & ఫ్యాబ్రికేషన్ ప్లాంట్.</p>
         </>
       );

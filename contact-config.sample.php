@@ -33,7 +33,6 @@ return [
     // Add or remove addresses freely; every one listed receives each enquiry.
     'to' => [
         'admin@jupiterengg.co.in',
-        'jupiterengg18@gmail.com',
     ],
 
     // --- who it is sent as ---------------------------------------------------
