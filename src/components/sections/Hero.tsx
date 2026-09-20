@@ -88,14 +88,15 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
   return (
     <section
       ref={containerRef}
-      className="relative min-h-svh pt-20 px-6 md:px-[max(1.5rem,min(5vw,4rem))] flex flex-col justify-center max-md:justify-end max-md:pb-14 overflow-hidden"
+      className="relative min-h-svh pt-20 px-6 md:px-[max(1.5rem,min(5vw,4rem))] flex flex-col justify-center max-md:pb-14 overflow-hidden"
       style={{ backgroundColor: "#F5F5F0" }}
     >
       {/* Left vertical border — starts exactly below the logo and runs full height */}
       <div ref={vLineRef} className="hidden md:block absolute bottom-0 w-[1.5px] bg-black z-20 pointer-events-none opacity-0" style={{ left: "max(1.5rem, min(5vw, 4rem))", top: "88px" }} />
 
-      {/* Background Lottie */}
-      <div className="absolute inset-0 w-full h-full pointer-events-none z-0 scale-[1.1] md:scale-[1.15] max-md:scale-[1.55] translate-x-0 md:translate-x-[5%] max-md:translate-x-[-21.4%] translate-y-[-5%] md:translate-y-[-2%] max-md:translate-y-[-18%]">
+      {/* Background Lottie — desktop only. On a phone the orbit is a block of
+          its own above the headline (below), not a layer behind the text. */}
+      <div className="max-md:hidden absolute inset-0 w-full h-full pointer-events-none z-0 scale-[1.1] md:scale-[1.15] translate-x-0 md:translate-x-[5%] translate-y-[-5%] md:translate-y-[-2%]">
         <div className="hidden md:block w-full h-full">
           <div ref={introLottieRef} className="absolute inset-0 w-full h-full">
             <DotLottiePlayer
@@ -138,12 +139,20 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
             />
           </div>
         </div>
-        {/* Mobile runs the same two stages desktop does — the orbit draws
-            itself in, then hands over to the loop — from copies of the same two
-            files with the previous agency's labels stripped out. Before this the
-            phone only ever got the loop, so the orbit was simply there, already
-            formed, and the motion that builds it was never seen. */}
-        <div className="block md:hidden w-full h-full">
+      </div>
+
+      {/* Mobile orbit — a block in the flow, above the headline, the way the
+          reference lays it out on a phone. Desktop keeps it as a background
+          layer; here it has its own space so the artwork is never behind the
+          text. It runs the same two stages desktop does: the orbit draws
+          itself in, then hands over to the loop.
+
+          The artwork sits right-of-centre inside its 16:9 composition, so the
+          inner div re-centres it before scaling: CSS applies translate before
+          scale, which is why the percentages are small and the scale is large.
+          Both were measured off a render, not guessed. */}
+      <div data-orbit-mobile className="md:hidden relative z-0 w-full h-[300px] shrink-0 pointer-events-none mb-2">
+        <div className="absolute inset-0 scale-[2.0] translate-x-[-41.5%] translate-y-[-4.7%]">
           <div ref={mobileFormRef} className="absolute inset-0 w-full h-full opacity-0">
             <DotLottiePlayer
               ref={mobileFormPlayerRef}
