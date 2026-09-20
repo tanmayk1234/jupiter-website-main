@@ -151,7 +151,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
           inner div re-centres it before scaling: CSS applies translate before
           scale, which is why the percentages are small and the scale is large.
           Both were measured off a render, not guessed. */}
-      <div data-orbit-mobile className="md:hidden relative z-0 w-full h-[290px] shrink-0 pointer-events-none mb-7">
+      <div data-orbit-mobile className="md:hidden relative z-0 w-full h-[290px] shrink-0 pointer-events-none mb-11">
         <div className="absolute inset-0 scale-[2.0] translate-x-[-41.5%] translate-y-[-4.7%]">
           <div ref={mobileFormRef} className="absolute inset-0 w-full h-full opacity-0">
             <DotLottiePlayer
