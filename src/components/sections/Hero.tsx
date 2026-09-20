@@ -88,7 +88,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
   return (
     <section
       ref={containerRef}
-      className="relative min-h-svh pt-20 px-6 md:px-[max(1.5rem,min(5vw,4rem))] flex flex-col justify-center max-md:pb-14 overflow-hidden"
+      className="relative min-h-svh max-md:min-h-0 pt-20 px-6 md:px-[max(1.5rem,min(5vw,4rem))] flex flex-col justify-center max-md:pb-8 overflow-hidden"
       style={{ backgroundColor: "#F5F5F0" }}
     >
       {/* Left vertical border — starts exactly below the logo and runs full height */}
@@ -151,7 +151,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
           inner div re-centres it before scaling: CSS applies translate before
           scale, which is why the percentages are small and the scale is large.
           Both were measured off a render, not guessed. */}
-      <div data-orbit-mobile className="md:hidden relative z-0 w-full h-[300px] shrink-0 pointer-events-none mb-2">
+      <div data-orbit-mobile className="md:hidden relative z-0 w-full h-[290px] shrink-0 pointer-events-none mb-7">
         <div className="absolute inset-0 scale-[2.0] translate-x-[-41.5%] translate-y-[-4.7%]">
           <div ref={mobileFormRef} className="absolute inset-0 w-full h-full opacity-0">
             <DotLottiePlayer
