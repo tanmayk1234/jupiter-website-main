@@ -43,24 +43,19 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
   useEffect(() => {
     if (!isLoaded) return;
 
+    // Both forming passes are the same 7.4s artwork, so both start together.
+    // isLoaded fires two seconds into the intro and the overlay clears about
+    // 2.4s after that, which puts the reveal a little over a second into the
+    // draw — the pen is already moving when the black lifts, instead of the
+    // orbit's space sitting empty while the visitor waits for it to begin.
+    //
+    // The loop players are deliberately NOT started here. Each one starts from
+    // frame 0 when its forming pass completes, and crossfades in (see onEvent).
     setTimeout(() => {
       preloaderPlayerRef.current?.play();
-      // loop player is intentionally NOT started here —
-      // it starts from frame 0 only when the preloader completes (see onEvent below)
-    }, 1200);
-
-    // isLoaded fires two seconds into the intro, but the intro overlay covers
-    // the page until its own animation completes and fades — about 2.4s after
-    // this. Starting the phone's forming pass on the same 1.2s as desktop meant
-    // its opening sweep, the part that actually reads as motion, played behind a
-    // black screen, and the orbit was already assembled by the time the page
-    // appeared. It starts once the page is visible instead, at full strength:
-    // the artwork opens on an empty frame and draws itself in, so it needs no
-    // fade of its own.
-    setTimeout(() => {
       gsap.set(mobileFormRef.current, { opacity: 1 });
       mobileFormPlayerRef.current?.play();
-    }, 2600);
+    }, 1200);
 
     gsap.fromTo(subtextRef.current, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, delay: 3.0, ease: "power3.out" });
     if (btnsRef.current) {
