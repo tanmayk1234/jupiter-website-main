@@ -21,6 +21,31 @@ function WGBButton({ label, onClick }: { label: string; onClick?: () => void }) 
   );
 }
 
+/**
+ * The two framings the phone's orbit moves between, as GSAP transforms on the
+ * wrapper. Percentages are of the wrapper's own box, and GSAP composes them as
+ * translate-then-scale, so a translate is not multiplied by the scale.
+ *
+ * Numbers come from rasterising every third frame of the animation in an
+ * unclipped box and reading its inked bounds — getBBox is no use here, since
+ * the artwork is stroked with trim paths and reports geometry that is not
+ * drawn. In fractions of the composition:
+ *
+ *   rotating in (frames 237-284)  x 0.147-0.842
+ *   settling    (frames 285-300)  x 0.498-0.913
+ *   at rest     (frame 459)       x 0.515-0.915
+ *
+ * `wide` has to hold the union of everything up to frame 300, x 0.147-0.913:
+ * centred on 0.530, the widest scale that keeps it inside a 342px block is
+ * 1.26. `rest` is the framing the orbit keeps once formed, and the one the
+ * looping file was checked against (it fits up to a scale of 2.29, so the
+ * loop never needs the wide view).
+ */
+const MOBILE_ORBIT_CAM = {
+  wide: { scale: 1.26, xPercent: -3.8, yPercent: -1.9 },
+  rest: { scale: 2.0, xPercent: -41.5, yPercent: -4.7 },
+};
+
 export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; onViewChange?: (view: "home" | "order" | "about" | "blog" | "resources" | "sustainability") => void }) {
   const { language, t } = useTranslation();
   const [hasAnimated, setHasAnimated] = useState(false);
@@ -31,6 +56,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
   const loopLottieRef  = useRef<HTMLDivElement>(null);
   const mobileLottieRef = useRef<HTMLDivElement>(null);
   const mobileFormRef   = useRef<HTMLDivElement>(null);
+  const mobileCamRef    = useRef<HTMLDivElement>(null);
 
   const preloaderPlayerRef = useRef<DotLottieCommonPlayer>(null);
   const loopPlayerRef      = useRef<DotLottieCommonPlayer>(null);
@@ -57,16 +83,26 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
     // appeared. It starts once the page is visible instead, at full strength:
     // the artwork opens on an empty frame and draws itself in, so it needs no
     // fade of its own.
-    // mobile-orbit-form.lottie starts at frame 285 rather than the desktop
-    // file's 237. The frames in between are the ellipse rotating in edge-on,
-    // which is 1.7x wider than the orbit ever ends up: at the framing this
-    // block uses it ran off both sides of a phone screen for about eight
-    // tenths of a second. Everything from 285 stays inside the screen, so the
-    // orbit can keep the size and centring it has. The file opens on a formed
-    // ellipse instead of an empty frame, so it fades in rather than cutting.
+    // The orbit is drawn for a 16:9 frame, so its opening move — the ellipse
+    // rotating in edge-on — is 1.7x wider than the orbit ever ends up, and it
+    // swings out to the left. Framed for the phone at its resting size it runs
+    // off both sides of the screen for about eight tenths of a second.
+    //
+    // So the framing moves with it. The wrapper holds a wider, roughly centred
+    // view while that rotation plays, then settles into the resting framing as
+    // the rotation ends and the rings start multiplying. One push-in, no
+    // reversal: it reads as the camera settling rather than a correction.
+    // Both views were measured off rasterised frames — see MOBILE_ORBIT_CAM.
     setTimeout(() => {
-      gsap.to(mobileFormRef.current, { opacity: 1, duration: 0.45, ease: "power2.out" });
+      gsap.set(mobileCamRef.current, MOBILE_ORBIT_CAM.wide);
+      gsap.set(mobileFormRef.current, { opacity: 1 });
       mobileFormPlayerRef.current?.play();
+      gsap.to(mobileCamRef.current, {
+        ...MOBILE_ORBIT_CAM.rest,
+        duration: 1.1,
+        delay: 2.1,   // frame 300: the rotation is over and the rings take over
+        ease: "power2.inOut",
+      });
     }, 2600);
 
     gsap.fromTo(subtextRef.current, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, delay: 3.0, ease: "power3.out" });
@@ -159,7 +195,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
           scale, which is why the percentages are small and the scale is large.
           Both were measured off a render, not guessed. */}
       <div data-orbit-mobile className="md:hidden relative z-0 w-full h-[290px] shrink-0 pointer-events-none mb-11">
-        <div className="absolute inset-0 scale-[2.0] translate-x-[-41.5%] translate-y-[-4.7%]">
+        <div ref={mobileCamRef} className="absolute inset-0">
           <div ref={mobileFormRef} className="absolute inset-0 w-full h-full opacity-0">
             <DotLottiePlayer
               ref={mobileFormPlayerRef}
