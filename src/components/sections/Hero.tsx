@@ -57,8 +57,15 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
     // appeared. It starts once the page is visible instead, at full strength:
     // the artwork opens on an empty frame and draws itself in, so it needs no
     // fade of its own.
+    // mobile-orbit-form.lottie starts at frame 285 rather than the desktop
+    // file's 237. The frames in between are the ellipse rotating in edge-on,
+    // which is 1.7x wider than the orbit ever ends up: at the framing this
+    // block uses it ran off both sides of a phone screen for about eight
+    // tenths of a second. Everything from 285 stays inside the screen, so the
+    // orbit can keep the size and centring it has. The file opens on a formed
+    // ellipse instead of an empty frame, so it fades in rather than cutting.
     setTimeout(() => {
-      gsap.set(mobileFormRef.current, { opacity: 1 });
+      gsap.to(mobileFormRef.current, { opacity: 1, duration: 0.45, ease: "power2.out" });
       mobileFormPlayerRef.current?.play();
     }, 2600);
 
