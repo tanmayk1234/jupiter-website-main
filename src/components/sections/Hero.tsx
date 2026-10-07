@@ -147,7 +147,15 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
           The artwork sits right-of-centre inside its 16:9 composition, so the
           inner div re-centres it before scaling: CSS applies translate before
           scale, which is why the percentages are small and the scale is large.
-          Both were measured off a render, not guessed. */}
+          Both were measured off a render, not guessed.
+
+          mobile-orbit-form.lottie is not a copy of the desktop file. On
+          desktop the rings start centred and slide right into place, which on
+          a phone ran ~190px off the left edge while the first ring drew. Here
+          the ring group holds its resting position from the first frame and
+          ring 1 opens at 0.8x scale, 25px right; from frame ~293 on it is
+          identical to desktop. Measured to stay 13px+ inside 360-430px
+          screens. */}
       <div data-orbit-mobile className="md:hidden relative z-0 w-full h-[290px] shrink-0 pointer-events-none mb-11">
         <div className="absolute inset-0 scale-[2.0] translate-x-[-41.5%] translate-y-[-4.7%]">
           <div ref={mobileFormRef} className="absolute inset-0 w-full h-full opacity-0">
