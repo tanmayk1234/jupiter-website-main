@@ -35,6 +35,7 @@ public/assets/lottie/           intro + hero orbit animations (lottie JSON)
 public/frames/, frames-mobile/  132 JPGs scrubbed onto a canvas in Services
 public/contact.php              enquiry endpoint (SMTP)
 contact-config.sample.php       template for the server-side mail credentials
+docs/seo/                       SEO strategy and roadmap
 ```
 
 ### Start-up sequence
@@ -54,7 +55,7 @@ and sends through authenticated SMTP (Google Workspace). Credentials live in
 ## Known gaps
 
 - Views are local state, so only `/` has a URL. Anything beyond the home page is
-  invisible to search engines.
+  invisible to search engines. Fix plan: `docs/seo/IMPLEMENTATION-ROADMAP.md`.
 
 ## Deploy
 
