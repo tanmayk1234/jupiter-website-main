@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import SplitText from "../ui/SplitText";
-import { DotLottiePlayer, PlayerEvents } from "@dotlottie/react-player";
-import type { DotLottieCommonPlayer } from "@dotlottie/react-player";
+import Lottie, { type LottieHandle } from "../ui/Lottie";
 import { useTranslation } from "../providers/LanguageContext";
 import { PlusIcon } from "../ui/icons";
 
@@ -31,10 +30,10 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
   const mobileLottieRef = useRef<HTMLDivElement>(null);
   const mobileFormRef   = useRef<HTMLDivElement>(null);
 
-  const preloaderPlayerRef = useRef<DotLottieCommonPlayer>(null);
-  const loopPlayerRef      = useRef<DotLottieCommonPlayer>(null);
-  const mobilePlayerRef    = useRef<DotLottieCommonPlayer>(null);
-  const mobileFormPlayerRef = useRef<DotLottieCommonPlayer>(null);
+  const preloaderPlayerRef = useRef<LottieHandle>(null);
+  const loopPlayerRef      = useRef<LottieHandle>(null);
+  const mobilePlayerRef    = useRef<LottieHandle>(null);
+  const mobileFormPlayerRef = useRef<LottieHandle>(null);
 
   const vLineRef      = useRef<HTMLDivElement>(null);
 
@@ -96,43 +95,34 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
       <div className="max-md:hidden absolute inset-0 w-full h-full pointer-events-none z-0 scale-[1.1] md:scale-[1.15] translate-x-0 md:translate-x-[5%] translate-y-[-5%] md:translate-y-[-2%]">
         <div className="hidden md:block w-full h-full">
           <div ref={introLottieRef} className="absolute inset-0 w-full h-full">
-            <DotLottiePlayer
+            <Lottie
               ref={preloaderPlayerRef}
-              src="/assets/lottie/preloader-orbit.lottie"
-              autoplay={false}
-              loop={false}
-              rendererSettings={{ glyphs: false }}
-              onEvent={(event) => {
-                if (event === PlayerEvents.Complete) {
-                  // Reset loop to frame 0 and start it just as crossfade begins
-                  loopPlayerRef.current?.stop();
-                  loopPlayerRef.current?.play();
-                  gsap.to(loopLottieRef.current, {
-                    opacity: 1,
-                    duration: 1.8,
-                    ease: "power2.inOut",
-                  });
-                  gsap.to(introLottieRef.current, {
-                    opacity: 0,
-                    duration: 1.6,
-                    delay: 0.4,
-                    ease: "power2.inOut",
-                  });
-                }
+              src="/assets/lottie/preloader-orbit.json"
+              onComplete={() => {
+                // Reset loop to frame 0 and start it just as crossfade begins
+                loopPlayerRef.current?.stop();
+                loopPlayerRef.current?.play();
+                gsap.to(loopLottieRef.current, {
+                  opacity: 1,
+                  duration: 1.8,
+                  ease: "power2.inOut",
+                });
+                gsap.to(introLottieRef.current, {
+                  opacity: 0,
+                  duration: 1.6,
+                  delay: 0.4,
+                  ease: "power2.inOut",
+                });
               }}
               className="absolute inset-0 w-full h-full"
-              style={{ objectFit: "contain" }}
             />
           </div>
           <div ref={loopLottieRef} className="absolute inset-0 w-full h-full opacity-0">
-            <DotLottiePlayer
+            <Lottie
               ref={loopPlayerRef}
-              src="/assets/lottie/loop-circles.lottie"
-              autoplay={false}
+              src="/assets/lottie/loop-circles.json"
               loop
-              rendererSettings={{ glyphs: false }}
               className="absolute inset-0 w-full h-full"
-              style={{ objectFit: "contain" }}
             />
           </div>
         </div>
@@ -149,7 +139,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
           scale, which is why the percentages are small and the scale is large.
           Both were measured off a render, not guessed.
 
-          mobile-orbit-form.lottie is not a copy of the desktop file. On
+          mobile-orbit-form.json is not a copy of the desktop file. On
           desktop the rings start centred and slide right into place, which on
           a phone ran ~190px off the left edge while the first ring drew. Here
           the ring group holds its resting position from the first frame and
@@ -159,33 +149,24 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
       <div data-orbit-mobile className="md:hidden relative z-0 w-full h-[290px] shrink-0 pointer-events-none mb-11">
         <div className="absolute inset-0 scale-[2.0] translate-x-[-41.5%] translate-y-[-4.7%]">
           <div ref={mobileFormRef} className="absolute inset-0 w-full h-full opacity-0">
-            <DotLottiePlayer
+            <Lottie
               ref={mobileFormPlayerRef}
-              src="/assets/lottie/mobile-orbit-form.lottie"
-              autoplay={false}
-              loop={false}
-              rendererSettings={{ glyphs: false }}
-              onEvent={(event) => {
-                if (event === PlayerEvents.Complete) {
-                  mobilePlayerRef.current?.stop();
-                  mobilePlayerRef.current?.play();
-                  gsap.to(mobileLottieRef.current, { opacity: 1, duration: 1.8, ease: "power2.inOut" });
-                  gsap.to(mobileFormRef.current, { opacity: 0, duration: 1.6, delay: 0.4, ease: "power2.inOut" });
-                }
+              src="/assets/lottie/mobile-orbit-form.json"
+              onComplete={() => {
+                mobilePlayerRef.current?.stop();
+                mobilePlayerRef.current?.play();
+                gsap.to(mobileLottieRef.current, { opacity: 1, duration: 1.8, ease: "power2.inOut" });
+                gsap.to(mobileFormRef.current, { opacity: 0, duration: 1.6, delay: 0.4, ease: "power2.inOut" });
               }}
               className="absolute inset-0 w-full h-full"
-              style={{ objectFit: "contain" }}
             />
           </div>
           <div ref={mobileLottieRef} className="absolute inset-0 w-full h-full opacity-0">
-            <DotLottiePlayer
+            <Lottie
               ref={mobilePlayerRef}
-              src="/assets/lottie/mobile-orbit-loop.lottie"
-              autoplay={false}
+              src="/assets/lottie/mobile-orbit-loop.json"
               loop
-              rendererSettings={{ glyphs: false }}
               className="absolute inset-0 w-full h-full"
-              style={{ objectFit: "contain" }}
             />
           </div>
         </div>

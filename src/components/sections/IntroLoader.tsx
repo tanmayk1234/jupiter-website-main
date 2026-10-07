@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { DotLottiePlayer, PlayerEvents } from "@dotlottie/react-player";
-import "@dotlottie/react-player/dist/index.css";
+import Lottie from "../ui/Lottie";
 
 const IntroLoader = React.memo(function IntroLoader({ onHeroStart, onComplete }: { onHeroStart: () => void, onComplete: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -60,31 +59,23 @@ const IntroLoader = React.memo(function IntroLoader({ onHeroStart, onComplete }:
       <div className="absolute inset-0 flex items-center justify-center w-full h-full">
         {/* We use 150vw to ensure the lottie animation drawing covers the screen just like the main website */}
         <div className="w-[150vw] h-[150vh] max-md:w-[175vw] max-md:shrink-0 flex items-center justify-center">
-          <DotLottiePlayer
-            src="/assets/lottie/intro-comp.lottie"
-            autoplay={true}
-            loop={false}
-            onEvent={(event) => {
-              if (event === PlayerEvents.Ready) {
-                setLottieReady(true);
-              }
-              if (event === PlayerEvents.Play) {
-                setTimeout(() => {
-                  onHeroStartRef.current();
-                }, 2000); // 2s after start
-              }
-              if (event === PlayerEvents.Complete) {
-                finish();
-              }
-              // A lottie that fails to load or decode never plays and never
-              // completes, so let the site through rather than holding it behind
-              // an animation that is not coming.
-              if (event === PlayerEvents.Error || event === PlayerEvents.DataFail) {
-                finish();
-              }
+          <Lottie
+            src="/assets/lottie/intro-comp.json"
+            autoplay
+            // Autoplay starts the moment the animation is ready, so this is
+            // also when it starts playing.
+            onReady={() => {
+              setLottieReady(true);
+              setTimeout(() => {
+                onHeroStartRef.current();
+              }, 2000); // 2s after start
             }}
+            onComplete={finish}
+            // A lottie that fails to load or decode never plays and never
+            // completes, so let the site through rather than holding it behind
+            // an animation that is not coming.
+            onError={finish}
             className="w-full h-full"
-            style={{ objectFit: "contain" }}
           />
         </div>
       </div>

@@ -5,7 +5,8 @@ shell & tube heat exchangers, pressure vessels and process equipment.
 Live at https://jupiterengg.co.in.
 
 Vite + React 19 + TypeScript, Tailwind 4, GSAP/ScrollTrigger, Lenis smooth
-scroll, dotLottie. The enquiry form posts to a small PHP endpoint.
+scroll, lottie-web (`src/components/ui/Lottie.tsx`). The enquiry form posts
+to a small PHP endpoint.
 
 ## Run locally
 
@@ -29,8 +30,8 @@ src/components/sections/        IntroLoader, Hero, PainPoints, Cases, Services,
                                 SustainabilityPage, PlaceholderPage
 src/components/layout/          Navbar, Footer
 src/components/providers/       LanguageContext (en/gu/te), LenisProvider
-src/components/ui/              GridLine, icons, SplitText, CustomCursor
-public/assets/lottie/           intro + hero orbit animations
+src/components/ui/              GridLine, icons, Lottie, SplitText, CustomCursor
+public/assets/lottie/           intro + hero orbit animations (lottie JSON)
 public/frames/, frames-mobile/  132 JPGs scrubbed onto a canvas in Services
 public/contact.php              enquiry endpoint (SMTP)
 contact-config.sample.php       template for the server-side mail credentials
