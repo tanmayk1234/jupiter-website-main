@@ -24,7 +24,6 @@ function WGBButton({ label, onClick }: { label: string; onClick?: () => void }) 
 export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; onViewChange?: (view: "home" | "order" | "about" | "blog" | "resources" | "sustainability") => void }) {
   const { language, t } = useTranslation();
   const [hasAnimated, setHasAnimated] = useState(false);
-  const containerRef  = useRef<HTMLElement>(null);
   const subtextRef    = useRef<HTMLParagraphElement>(null);
   const btnsRef       = useRef<HTMLDivElement>(null);
   const introLottieRef = useRef<HTMLDivElement>(null);
@@ -38,7 +37,6 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
   const mobileFormPlayerRef = useRef<DotLottieCommonPlayer>(null);
 
   const vLineRef      = useRef<HTMLDivElement>(null);
-  const hLineRef      = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -87,7 +85,6 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
 
   return (
     <section
-      ref={containerRef}
       className="relative min-h-svh max-md:min-h-0 pt-20 px-6 md:px-[max(1.5rem,min(5vw,4rem))] flex flex-col justify-center max-md:pb-8 overflow-hidden"
       style={{ backgroundColor: "#F5F5F0" }}
     >
@@ -215,8 +212,6 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
           </div>
         </div>
       </div>
-
-      {/* Bottom border removed per user request */}
     </section>
   );
 }

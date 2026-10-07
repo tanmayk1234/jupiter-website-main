@@ -143,8 +143,6 @@ export default function PainPoints({ onViewChange }: { onViewChange?: (view: "ho
           </div>
         </div>
       </div>
-
-      {/* Bottom border removed per user request */}
     </section>
   );
 }

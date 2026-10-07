@@ -9,6 +9,7 @@ coverage/
 # Graphs & Reports
 graphify-out/
 .code-review-graph/
+.codegraph/
 
 # Scratch files & agent utilities
 .agents/
@@ -26,5 +27,7 @@ public/__mobile-harness.html
 jupiter-mail-config.php
 jupiter-enquiries.log
 
-# Deploy archive built from dist/ — regenerate, never commit
+# Deploy archives — the project zip for Hostinger's web-app upload and the
+# built dist/ for File Manager. Regenerate, never commit.
 jupiter-site.zip
+jupiter-webapp.zip

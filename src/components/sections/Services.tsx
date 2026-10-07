@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useTranslation } from "../providers/LanguageContext";
 import { PlusIcon } from "../ui/icons";
 import GridLine from "../ui/GridLine";
@@ -12,8 +11,6 @@ const plusMarks = [
   { top: "68%", left: "88%" }, { top: "80%", left: "35%" },
   { top: "12%", left: "92%" }, { top: "45%", left: "96%" },
 ];
-
-// Decorative + marks scattered in the black bg
 
 const FRAME_COUNT = 132;
 
@@ -58,7 +55,7 @@ function loadSequence(canvas: HTMLCanvasElement, dir: string) {
     images.push(img);
   }
 
-  return { images, renderFrame };
+  return renderFrame;
 }
 
 export default function Services({ onViewChange }: { onViewChange?: (view: "home" | "order" | "about" | "blog" | "resources" | "sustainability") => void }) {
@@ -66,7 +63,6 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
   const sectionRef  = useRef<HTMLElement>(null);
   const canvasRef   = useRef<HTMLCanvasElement>(null);
   const videoContainerRef = useRef<HTMLDivElement>(null);
-  const imagesRef   = useRef<HTMLImageElement[]>([]);
   const mCanvasRef  = useRef<HTMLCanvasElement>(null);
   const mTrackRef   = useRef<HTMLDivElement>(null);
 
@@ -129,10 +125,8 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
     const canvas = canvasRef.current;
     if (!canvas || !sectionRef.current) return;
 
-    const seq = loadSequence(canvas, "/frames");
-    if (!seq) return;
-    const { renderFrame } = seq;
-    imagesRef.current = seq.images;
+    const renderFrame = loadSequence(canvas, "/frames");
+    if (!renderFrame) return;
 
     // GSAP context for ScrollTrigger
     const gsapCtx = gsap.context(() => {
@@ -185,9 +179,8 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
     const track = mTrackRef.current;
     if (!canvas || !track) return;
 
-    const seq = loadSequence(canvas, "/frames-mobile");
-    if (!seq) return;
-    const { renderFrame } = seq;
+    const renderFrame = loadSequence(canvas, "/frames-mobile");
+    if (!renderFrame) return;
 
     const gsapCtx = gsap.context(() => {
       const obj = { frame: 0 };

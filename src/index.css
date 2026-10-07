@@ -1,33 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-blue: #000000;
-  --color-cream: #F5F5F0;
-  --color-orange: #FF5A00;
-  --color-pale-orange: #FFEEE5;
-  --color-pale-blue: #F5F5F5;
-  --color-grey: #807B78;
-  
   --font-sans: "Switzer", ui-sans-serif, system-ui, sans-serif;
   --font-switzer: "Switzer", ui-sans-serif, system-ui, sans-serif;
   --font-tiro: "Tiro Devanagari Hindi", serif;
   --font-friz: "EB Garamond", "Garamond", "Georgia", serif;
 }
 
-:root {
-  --blue: #000000;
-  --black: #000000;
-  --cream: #F5F5F0;
-  --white: #FFFFFF;
-  --orange: #FF5A00;
-  --pale-orange: #FFEEE5;
-  --pale-blue: #F5F5F5;
-  --grey: #807B78;
-}
-
 body {
-  background-color: var(--cream);
-  color: var(--black);
+  background-color: #F5F5F0;
+  color: #000000;
   font-family: var(--font-switzer);
   overflow-x: hidden;
 }
@@ -47,7 +29,6 @@ body::-webkit-scrollbar,
 
 .font-display { font-family: var(--font-switzer); }
 .font-accent { font-family: var(--font-tiro); font-style: italic; }
-.font-friz { font-family: var(--font-friz); }
 
 /* Hero headline — force SplitType word wrappers back to inline so
    line-height is honoured and <br> doesn't create extra gaps */

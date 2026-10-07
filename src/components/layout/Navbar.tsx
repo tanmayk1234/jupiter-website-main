@@ -4,11 +4,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Globe, ChevronDown } from "lucide-react";
 import { useTranslation, Language } from "../providers/LanguageContext";
 import { PlusIcon } from "../ui/icons";
-import GridLine from "../ui/GridLine";
 
-
-
-export default function Navbar({ 
+export default function Navbar({
   isLoaded = true,
   currentView,
   onViewChange
@@ -40,6 +37,12 @@ export default function Navbar({
     { label: t("order"), view: "order" as const },
     { label: t("products"), view: "products" as const },
     { label: t("about_us"), view: "about" as const },
+  ];
+
+  const otherItems = [
+    { view: "blog" as const, label: t("blog") },
+    { view: "resources" as const, label: t("resources") },
+    { view: "sustainability" as const, label: t("sustainability") },
   ];
 
   const handleItemClick = (view: "home" | "order" | "about" | "products" | "blog" | "resources" | "sustainability") => {
@@ -317,15 +320,11 @@ export default function Navbar({
                 <div
                   className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-44 bg-white border border-black/10 rounded-xl shadow-lg p-2 text-black"
                 >
-                  {[
-                    { key: "blog", label: t("blog") },
-                    { key: "resources", label: t("resources") },
-                    { key: "sustainability", label: t("sustainability") }
-                  ].map(sub => (
+                  {otherItems.map(sub => (
                     <button
-                      key={sub.key}
+                      key={sub.view}
                       onClick={() => {
-                        handleItemClick(sub.key as any);
+                        handleItemClick(sub.view);
                         setOthersOpen(false);
                       }}
                       className="block w-full text-left px-4 py-2.5 text-[14px] hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
@@ -382,12 +381,7 @@ export default function Navbar({
           </div>
 
           <ul className="flex flex-col gap-0 text-2xl font-medium">
-            {[
-              { label: t("home"), view: "home" as const },
-              { label: t("order"), view: "order" as const },
-              { label: t("products"), view: "products" as const },
-              { label: t("about_us"), view: "about" as const }
-            ].map(item => (
+            {navItems.map(item => (
               <li key={item.view}>
                 <button
                   onClick={() => { setMobileMenuOpen(false); handleItemClick(item.view); }}
@@ -410,16 +404,12 @@ export default function Navbar({
               </button>
               {mobileOthersOpen && (
                 <div className="pl-6 bg-white/5 py-2 flex flex-col gap-4 border-b border-white/10">
-                  {[
-                    { key: "blog", label: t("blog") },
-                    { key: "resources", label: t("resources") },
-                    { key: "sustainability", label: t("sustainability") }
-                  ].map(sub => (
+                  {otherItems.map(sub => (
                     <button
-                      key={sub.key}
+                      key={sub.view}
                       onClick={() => {
                         setMobileMenuOpen(false);
-                        handleItemClick(sub.key as any);
+                        handleItemClick(sub.view);
                       }}
                       className="w-full text-left py-2 text-lg text-white/75 hover:text-white"
                     >

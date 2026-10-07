@@ -135,12 +135,6 @@ export default function Footer({ onViewChange }: FooterProps) {
                     <stop offset="50%" stopColor="#ffffff" stopOpacity="0.08" />
                     <stop offset="100%" stopColor="#ffffff" stopOpacity="0.03" />
                  </linearGradient>
-                 {/* Revert to original blue beam by switching stroke="url(#silverBeam)" to stroke="url(#blueBeam)" below:
-                 <linearGradient id="blueBeam" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="#0a1aff" />
-                    <stop offset="100%" stopColor="#1a3fff" />
-                 </linearGradient>
-                 */}
                  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
                     <feGaussianBlur stdDeviation="60" />
                  </filter>

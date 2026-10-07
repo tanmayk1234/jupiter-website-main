@@ -7,7 +7,7 @@ const BADGE = "w-8 h-8 rounded-xl flex items-center justify-center shrink-0";
 const CARD_TEXT = "font-display text-[14px] md:text-[15px] text-black/90 leading-[1.5] mt-1 font-medium";
 
 export default function CTASection({ onNavigate }: { onNavigate?: () => void }) {
-  const { language, t } = useTranslation();
+  const { t } = useTranslation();
 
   const localizedComparisons = [
     {

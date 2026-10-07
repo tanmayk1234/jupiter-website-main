@@ -55,10 +55,6 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
     t("sust_env_9"),
   ];
 
-
-
-
-
   useEffect(() => {
     const ctx = gsap.context(() => {
       // Page fade in
@@ -92,10 +88,6 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
           scrollTrigger: { trigger: envRef.current, start: "top 75%" },
         }
       );
-
-
-
-
     }, pageRef);
 
     return () => ctx.revert();
