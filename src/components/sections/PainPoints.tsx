@@ -4,6 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useTranslation } from "../providers/LanguageContext";
 import { PlusIcon, StarIcon } from "../ui/icons";
 import GridLine from "../ui/GridLine";
+import type { View } from "../../App";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -19,7 +20,7 @@ function CrossIcon() {
   );
 }
 
-export default function PainPoints({ onViewChange }: { onViewChange?: (view: "home" | "order" | "about" | "blog" | "resources" | "sustainability") => void }) {
+export default function PainPoints({ onViewChange }: { onViewChange?: (view: View) => void }) {
   const { language, t } = useTranslation();
   const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);

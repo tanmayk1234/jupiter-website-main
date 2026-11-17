@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Globe, ChevronDown } from "lucide-react";
 import { useTranslation, Language } from "../providers/LanguageContext";
-import { PlusIcon } from "../ui/icons";
+import { PlusIcon, GlobeIcon, ChevronDownIcon } from "../ui/icons";
+import type { View } from "../../App";
 
 export default function Navbar({
   isLoaded = true,
@@ -11,8 +11,8 @@ export default function Navbar({
   onViewChange
 }: { 
   isLoaded?: boolean;
-  currentView: "home" | "order" | "about" | "blog" | "resources" | "sustainability";
-  onViewChange: (view: "home" | "order" | "about" | "blog" | "resources" | "sustainability") => void;
+  currentView: View;
+  onViewChange: (view: View) => void;
 }) {
   const { language, setLanguage, t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -21,6 +21,8 @@ export default function Navbar({
   const [langOpen, setLangOpen]             = useState(false);
   const [isDark, setIsDark]                 = useState(false);
   const navRef = useRef<HTMLElement>(null);
+  const othersRef = useRef<HTMLLIElement>(null);
+  const langRef = useRef<HTMLDivElement>(null);
   const currentViewRef = useRef(currentView);
 
   // Keep ref in sync with prop
@@ -44,8 +46,9 @@ export default function Navbar({
     { view: "resources" as const, label: t("resources") },
     { view: "sustainability" as const, label: t("sustainability") },
   ];
+  const onOtherPage = otherItems.some((item) => item.view === currentView);
 
-  const handleItemClick = (view: "home" | "order" | "about" | "products" | "blog" | "resources" | "sustainability") => {
+  const handleItemClick = (view: View | "products") => {
     if (view === "products") {
       onViewChange("home");
       setTimeout(() => {
@@ -74,6 +77,28 @@ export default function Navbar({
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previous; };
   }, [mobileMenuOpen]);
+
+  // Dropdowns close on a press anywhere outside them, or Escape. Not a
+  // fixed inset-0 backdrop: GSAP leaves a transform on the nav, which makes
+  // "fixed" relative to the nav, so a backdrop only covered the bar itself and
+  // a click on the page left the menu open.
+  useEffect(() => {
+    if (!othersOpen && !langOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!othersRef.current?.contains(target)) setOthersOpen(false);
+      if (!langRef.current?.contains(target)) setLangOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setOthersOpen(false); setLangOpen(false); }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [othersOpen, langOpen]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -181,15 +206,17 @@ export default function Navbar({
             backgroundColor: "transparent",
           }}
         >
+          {/* A 144px copy, three times this 48px box. The 2048px original stays
+              in public/ only as the og:image. */}
           <img
-            src="/jupiter-logo.png"
+            src="/jupiter-logo-144.webp"
             alt="Jupiter"
             style={{
               width: "100%",
               height: "100%",
               objectFit: "contain",
               display: "block",
-              filter: isDark ? "invert(1)" : "none",
+              filter: onDark ? "invert(1)" : "none",
               transition: "filter 300ms",
             }}
           />
@@ -214,7 +241,7 @@ export default function Navbar({
               className="md:hidden flex items-center gap-2 min-w-0 mr-2"
             >
               <img
-                src="/jupiter-logo.png"
+                src="/jupiter-logo-144.webp"
                 alt=""
                 className="w-7 h-7 object-contain shrink-0 transition-[filter] duration-300"
                 style={{ filter: onDark ? "invert(1)" : "none" }}
@@ -235,38 +262,97 @@ export default function Navbar({
               Jupiter Engineering Solutions
             </span>
 
+            {/* Desktop links, centred in the space between the wordmark and the
+                language switcher rather than on the page. Absolutely centred,
+                they ignored the wordmark's width and ran over it (measured up
+                to 1440px in Telugu). From xl only; narrower screens get the
+                burger. */}
+            <ul
+              className="hidden xl:flex mx-auto px-4 items-center font-display font-medium whitespace-nowrap z-50"
+              style={{
+                gap: "clamp(12px, 1.5vw, 24px)",
+                fontSize: "clamp(13px, 1vw, 15px)"
+              }}
+            >
+              {navItems.map((item) => (
+                <li key={item.view}>
+                  <button
+                    onClick={() => { handleItemClick(item.view); }}
+                    // border-current, not a fixed black: over the dark sections the
+                    // bar turns black and a black active link vanished into it.
+                    className={`relative hover:opacity-60 transition-opacity py-1 cursor-pointer ${
+                      currentView === item.view ? "font-semibold border-b border-current pb-0.5" : ""
+                    }`}
+                    aria-current={currentView === item.view ? "page" : undefined}
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              ))}
+              {/* Others dropdown. Opens on click, not hover: the hover version
+                  closed as the pointer crossed the gap down to the menu, and
+                  touch and keyboard users could not open it at all. */}
+              <li ref={othersRef} className="relative">
+                <button
+                  onClick={() => setOthersOpen(!othersOpen)}
+                  aria-expanded={othersOpen}
+                  className={`flex items-center gap-1 hover:opacity-60 transition-opacity py-1 cursor-pointer ${
+                    onOtherPage ? "font-semibold border-b border-current pb-0.5" : ""
+                  }`}
+                >
+                  {t("others")}
+                  <ChevronDownIcon className={`w-3.5 h-3.5 transition-transform duration-200 ${othersOpen ? "rotate-180" : ""}`} />
+                </button>
+                {othersOpen && (
+                  <div className={`absolute left-1/2 -translate-x-1/2 top-full mt-2 min-w-44 flex flex-col rounded-xl shadow-xl p-1.5 z-50 border ${isDark ? 'bg-zinc-950 border-white/10 text-white' : 'bg-white border-black/10 text-black'}`}>
+                    {otherItems.map((sub) => (
+                      <button
+                        key={sub.view}
+                        onClick={() => { setOthersOpen(false); handleItemClick(sub.view); }}
+                        aria-current={currentView === sub.view ? "page" : undefined}
+                        className={`w-full text-left px-3 py-2.5 text-[14px] rounded-lg transition-colors hover:bg-current/10 ${
+                          currentView === sub.view ? "font-semibold bg-current/5" : "font-normal"
+                        }`}
+                      >
+                        {sub.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </li>
+            </ul>
+
             {/* Desktop CTA & Language Selection */}
-            <div className="hidden md:flex items-center gap-4 ml-auto">
+            <div className="hidden md:flex items-center gap-4 ml-auto xl:ml-0">
               {/* Language Switcher */}
-              <div className="relative">
+              <div ref={langRef} className="relative">
                 <button
                   onClick={() => setLangOpen(!langOpen)}
+                  aria-label="Change language"
+                  aria-expanded={langOpen}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-current/25 hover:bg-current/10 transition-colors text-[13px] font-medium"
                 >
-                  <Globe className="w-4 h-4" />
+                  <GlobeIcon className="w-4 h-4" />
                   <span>{language === "en" ? "EN" : language === "gu" ? "GU" : "TE"}</span>
-                  <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${langOpen ? "rotate-180" : ""}`} />
+                  <ChevronDownIcon className={`w-3.5 h-3.5 transition-transform duration-200 ${langOpen ? "rotate-180" : ""}`} />
                 </button>
                 {langOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setLangOpen(false)} />
-                    <div className={`absolute right-0 top-full mt-2 w-32 rounded-xl shadow-xl p-1.5 z-50 border ${isDark ? 'bg-zinc-950 border-white/10 text-white' : 'bg-white border-black/10 text-black'}`}>
-                      {(["en", "gu", "te"] as Language[]).map((lang) => (
-                        <button
-                          key={lang}
-                          onClick={() => {
-                            setLanguage(lang);
-                            setLangOpen(false);
-                          }}
-                          className={`w-full text-left px-3 py-2.5 text-[13px] rounded-lg transition-colors hover:bg-current/10 ${
-                            language === lang ? "font-semibold bg-current/5" : "font-normal"
-                          }`}
-                        >
-                          {lang === "en" ? "English" : lang === "gu" ? "ગુજરાતી" : "తెలుగు"}
-                        </button>
-                      ))}
-                    </div>
-                  </>
+                  <div className={`absolute right-0 top-full mt-2 w-32 rounded-xl shadow-xl p-1.5 z-50 border ${isDark ? 'bg-zinc-950 border-white/10 text-white' : 'bg-white border-black/10 text-black'}`}>
+                    {(["en", "gu", "te"] as Language[]).map((lang) => (
+                      <button
+                        key={lang}
+                        onClick={() => {
+                          setLanguage(lang);
+                          setLangOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-2.5 text-[13px] rounded-lg transition-colors hover:bg-current/10 ${
+                          language === lang ? "font-semibold bg-current/5" : "font-normal"
+                        }`}
+                      >
+                        {lang === "en" ? "English" : lang === "gu" ? "ગુજરાતી" : "తెలుగు"}
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
 
@@ -282,66 +368,12 @@ export default function Navbar({
             </div>
           </div>
 
-          {/* Desktop links — absolutely centered in the nav */}
-          <ul
-            className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 items-center font-display font-medium z-50"
-            style={{
-              gap: "clamp(12px, 1.5vw, 24px)",
-              fontSize: "clamp(13px, 1vw, 15px)"
-            }}
-          >
-            {navItems.map((item) => (
-              <li key={item.view}>
-                <button
-                  onClick={() => { handleItemClick(item.view); }}
-                  className={`relative hover:opacity-60 transition-opacity py-1 cursor-pointer ${
-                    currentView === item.view ? "text-black font-semibold border-b border-black pb-0.5" : ""
-                  }`}
-                >
-                  {item.label}
-                </button>
-              </li>
-            ))}
-            {/* Others dropdown */}
-            <li 
-              className="relative text-current py-1 cursor-pointer"
-              onMouseEnter={() => setOthersOpen(true)}
-              onMouseLeave={() => setOthersOpen(false)}
-            >
-              <button
-                className="flex items-center gap-1 hover:opacity-60 transition-opacity cursor-pointer"
-              >
-                {t("others")}
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M7.41 8.58L12 13.17L16.59 8.58L18 10L12 16L6 10L7.41 8.58Z" fill="currentColor"/>
-                </svg>
-              </button>
-              {othersOpen && (
-                <div
-                  className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-44 bg-white border border-black/10 rounded-xl shadow-lg p-2 text-black"
-                >
-                  {otherItems.map(sub => (
-                    <button
-                      key={sub.view}
-                      onClick={() => {
-                        handleItemClick(sub.view);
-                        setOthersOpen(false);
-                      }}
-                      className="block w-full text-left px-4 py-2.5 text-[14px] hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
-                    >
-                      {sub.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </li>
-          </ul>
-
-          {/* Mobile burger */}
+          {/* Burger, phones and tablets */}
           <button
-            className="md:hidden flex flex-col items-center justify-center gap-1.5 px-6"
+            className="xl:hidden flex flex-col items-center justify-center gap-1.5 px-6"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle menu"
+            aria-expanded={mobileMenuOpen}
           >
             {/* One transform rather than Tailwind's separate translate/rotate
                 utilities: those compile to the standalone `translate` and
@@ -391,26 +423,22 @@ export default function Navbar({
                 </button>
               </li>
             ))}
-            {/* Others mobile toggle */}
             <li>
               <button
                 onClick={() => setMobileOthersOpen(!mobileOthersOpen)}
+                aria-expanded={mobileOthersOpen}
                 className="w-full text-left py-5 border-b border-white/10 flex items-center justify-between hover:opacity-60 transition-opacity"
               >
                 <span>{t("others")}</span>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" className={`transition-transform duration-200 ${mobileOthersOpen ? "rotate-180" : ""}`}>
-                  <path d="M7.41 8.58L12 13.17L16.59 8.58L18 10L12 16L6 10L7.41 8.58Z" fill="currentColor"/>
-                </svg>
+                <ChevronDownIcon className={`w-6 h-6 transition-transform duration-200 ${mobileOthersOpen ? "rotate-180" : ""}`} />
               </button>
               {mobileOthersOpen && (
                 <div className="pl-6 bg-white/5 py-2 flex flex-col gap-4 border-b border-white/10">
-                  {otherItems.map(sub => (
+                  {otherItems.map((sub) => (
                     <button
                       key={sub.view}
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        handleItemClick(sub.view);
-                      }}
+                      onClick={() => { setMobileMenuOpen(false); handleItemClick(sub.view); }}
+                      aria-current={currentView === sub.view ? "page" : undefined}
                       className="w-full text-left py-2 text-lg text-white/75 hover:text-white"
                     >
                       {sub.label}

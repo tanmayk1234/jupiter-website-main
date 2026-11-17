@@ -103,9 +103,9 @@ export default function PlaceholderPage({ type }: PlaceholderPageProps) {
                 <span className="self-start text-[11px] font-bold tracking-wider uppercase px-2.5 py-1 bg-black/5 rounded-md text-black/60">
                   {item.tag}
                 </span>
-                <h3 className="font-semibold text-lg leading-snug tracking-tight text-black">
+                <h2 className="font-semibold text-lg leading-snug tracking-tight text-black">
                   {item.title}
-                </h3>
+                </h2>
                 <p className="text-[14px] text-black/60 leading-[1.6]">
                   {item.desc}
                 </p>

@@ -8,21 +8,24 @@ export default function SplitText({
   delay = 0,
   startTrigger,
   types = "words",
+  as: Tag = "div",
 }: {
   text: React.ReactNode;
   className?: string;
   delay?: number;
   startTrigger?: boolean;
   types?: string;
+  as?: "div" | "h1";
   key?: React.Key;
 }) {
-  const textRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLHeadingElement & HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     if (!textRef.current || !startTrigger) return;
 
-    // Split text into words (and optionally lines) before it is painted
-    const split = new SplitType(textRef.current, { types: types as any });
+    // Split text into words (and optionally lines) before it is painted.
+    // Spans, not SplitType's default divs: a div is not allowed inside an h1.
+    const split = new SplitType(textRef.current, { types: types as any, tagName: "span" });
 
     // SplitType sets inline styles on .word elements that can override CSS line-height.
     // Force tight line-height directly so headline lines stack closely.
@@ -50,12 +53,12 @@ export default function SplitText({
   }, [startTrigger]);
 
   return (
-    <div
+    <Tag
       ref={textRef}
       className={className}
       style={{ opacity: typeof startTrigger !== 'undefined' && !startTrigger ? 0 : 1 }}
     >
       {text}
-    </div>
+    </Tag>
   );
 }

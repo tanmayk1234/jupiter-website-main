@@ -57,6 +57,39 @@ function clean(string $value, int $max): string
 }
 
 /**
+ * Raw UTF-8 is not allowed in a header, and the form takes Gujarati and Telugu
+ * names. RFC 2047 encoded-words carry it; ten characters is at most 40 bytes,
+ * which keeps each word under the 75-character limit, and readers join
+ * adjacent words back together.
+ */
+function encodeHeader(string $value): string
+{
+    if (!preg_match('/[^\x20-\x7E]/', $value)) {
+        return $value;
+    }
+    $parts = preg_split('/(.{1,10})/us', $value, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+    if ($parts === false) {
+        $parts = [$value]; // not valid UTF-8: one oversized word still decodes
+    }
+    return implode(' ', array_map(static function (string $p): string {
+        return '=?UTF-8?B?' . base64_encode($p) . '?=';
+    }, $parts));
+}
+
+/**
+ * The name in front of <address>. Unquoted, a comma splits it into two
+ * addresses ("Mehta, Rajesh" became "Mehta" and "Rajesh <...>"), so ASCII
+ * names are quoted and anything else is encoded.
+ */
+function displayName(string $name): string
+{
+    if (preg_match('/[^\x20-\x7E]/', $name)) {
+        return encodeHeader($name);
+    }
+    return '"' . addcslashes($name, '"\\') . '"';
+}
+
+/**
  * Minimal SMTP client. Enough for one small plain-text message per request, and
  * short enough to read in full — which is why there is no library here.
  * Returns '' on success, or a short reason on failure.
@@ -268,10 +301,10 @@ $from     = headerSafe((string)($config['from'] ?? FALLBACK_TO), 180);
 $fromName = headerSafe((string)($config['from_name'] ?? 'Jupiter Website'), 60);
 
 $headerLines = [
-    'From: ' . $fromName . ' <' . $from . '>',
+    'From: ' . displayName($fromName) . ' <' . $from . '>',
     'To: ' . implode(', ', $recipients),
-    'Reply-To: ' . headerSafe($name, 80) . ' <' . headerSafe($email, 180) . '>',
-    'Subject: ' . $subject,
+    'Reply-To: ' . displayName(headerSafe($name, 80)) . ' <' . headerSafe($email, 180) . '>',
+    'Subject: ' . encodeHeader($subject),
     'Date: ' . gmdate('r'),
     'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $host . '>',
     'MIME-Version: 1.0',
@@ -301,7 +334,7 @@ foreach ($headerLines as $h) {
         $mailHeaders[] = $h;
     }
 }
-$sent = @mail(implode(', ', $recipients), $subject, $body, implode("\r\n", $mailHeaders));
+$sent = @mail(implode(', ', $recipients), encodeHeader($subject), $body, implode("\r\n", $mailHeaders));
 if (!$sent) {
     respond(502, ['ok' => false, 'error' => 'The message could not be sent from the server.']);
 }

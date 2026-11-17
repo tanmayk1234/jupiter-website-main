@@ -71,7 +71,7 @@ export default function CTASection({ onNavigate }: { onNavigate?: () => void }) 
             {/* Left Header */}
             <div className="flex flex-col items-center text-center md:mb-2.5">
               <h3 className="font-display font-semibold text-[20px] md:text-[22px] text-black">{t("cta_table_isolated_title")}</h3>
-              <p className="font-display text-[13px] md:text-[14px] text-black/50 mt-1">{t("cta_table_isolated_sub")}</p>
+              <p className="font-display text-[13px] md:text-[14px] text-black/60 mt-1">{t("cta_table_isolated_sub")}</p>
             </div>
 
             {localizedComparisons.map((item, i) => (
@@ -96,7 +96,7 @@ export default function CTASection({ onNavigate }: { onNavigate?: () => void }) 
                 </span>
                 {t("cta_table_wgb_title")}
               </h3>
-              <p className="font-display text-[13px] md:text-[14px] text-black/50 mt-1">{t("cta_table_wgb_sub")}</p>
+              <p className="font-display text-[13px] md:text-[14px] text-black/60 mt-1">{t("cta_table_wgb_sub")}</p>
             </div>
 
             {localizedComparisons.map((item, i) => (

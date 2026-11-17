@@ -4,6 +4,7 @@ import SplitText from "../ui/SplitText";
 import Lottie, { type LottieHandle } from "../ui/Lottie";
 import { useTranslation } from "../providers/LanguageContext";
 import { PlusIcon } from "../ui/icons";
+import type { View } from "../../App";
 
 // WGB icon-button component
 function WGBButton({ label, onClick }: { label: string; onClick?: () => void }) {
@@ -20,7 +21,7 @@ function WGBButton({ label, onClick }: { label: string; onClick?: () => void }) 
   );
 }
 
-export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; onViewChange?: (view: "home" | "order" | "about" | "blog" | "resources" | "sustainability") => void }) {
+export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; onViewChange?: (view: View) => void }) {
   const { language, t } = useTranslation();
   const [hasAnimated, setHasAnimated] = useState(false);
   const subtextRef    = useRef<HTMLParagraphElement>(null);
@@ -36,6 +37,12 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
   const mobileFormPlayerRef = useRef<LottieHandle>(null);
 
   const vLineRef      = useRef<HTMLDivElement>(null);
+
+  // Each viewport mounts only its own pair of orbit lotties. Both pairs used to
+  // mount everywhere, so every device fetched, built and played two animations
+  // inside a display:none wrapper.
+  // ponytail: checked once on mount, not on resize, same as Services.tsx.
+  const [isDesktop] = useState(() => window.matchMedia("(min-width: 768px)").matches);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -95,7 +102,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
       <div className="max-md:hidden absolute inset-0 w-full h-full pointer-events-none z-0 scale-[1.1] md:scale-[1.15] translate-x-0 md:translate-x-[5%] translate-y-[-5%] md:translate-y-[-2%]">
         <div className="hidden md:block w-full h-full">
           <div ref={introLottieRef} className="absolute inset-0 w-full h-full">
-            <Lottie
+            {isDesktop && <Lottie
               ref={preloaderPlayerRef}
               src="/assets/lottie/preloader-orbit.json"
               onComplete={() => {
@@ -115,15 +122,15 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
                 });
               }}
               className="absolute inset-0 w-full h-full"
-            />
+            />}
           </div>
           <div ref={loopLottieRef} className="absolute inset-0 w-full h-full opacity-0">
-            <Lottie
+            {isDesktop && <Lottie
               ref={loopPlayerRef}
               src="/assets/lottie/loop-circles.json"
               loop
               className="absolute inset-0 w-full h-full"
-            />
+            />}
           </div>
         </div>
       </div>
@@ -149,7 +156,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
       <div data-orbit-mobile className="md:hidden relative z-0 w-full h-[290px] shrink-0 pointer-events-none mb-11">
         <div className="absolute inset-0 scale-[2.0] translate-x-[-41.5%] translate-y-[-4.7%]">
           <div ref={mobileFormRef} className="absolute inset-0 w-full h-full opacity-0">
-            <Lottie
+            {!isDesktop && <Lottie
               ref={mobileFormPlayerRef}
               src="/assets/lottie/mobile-orbit-form.json"
               onComplete={() => {
@@ -159,15 +166,15 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
                 gsap.to(mobileFormRef.current, { opacity: 0, duration: 1.6, delay: 0.4, ease: "power2.inOut" });
               }}
               className="absolute inset-0 w-full h-full"
-            />
+            />}
           </div>
           <div ref={mobileLottieRef} className="absolute inset-0 w-full h-full opacity-0">
-            <Lottie
+            {!isDesktop && <Lottie
               ref={mobilePlayerRef}
               src="/assets/lottie/mobile-orbit-loop.json"
               loop
               className="absolute inset-0 w-full h-full"
-            />
+            />}
           </div>
         </div>
       </div>
@@ -178,6 +185,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
         <div>
           <SplitText
             key={language}
+            as="h1"
             startTrigger={isLoaded}
             delay={hasAnimated ? 0.05 : 2.6}
             className="hero-headline font-display font-medium text-[clamp(2.25rem,5.8vw,8rem)] leading-[0.92] tracking-[-0.04em] m-0 text-black mb-8"

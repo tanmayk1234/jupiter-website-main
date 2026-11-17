@@ -36,3 +36,29 @@ export function StarIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+// Lucide's globe and chevron-down (ISC licence), drawn with lucide's default
+// stroke attributes. Inlined so the navbar's language switcher does not pull in
+// the whole lucide-react package for two icons. Sized by className, like StarIcon.
+const LUCIDE_STROKE = {
+  width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+  strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round",
+} as const;
+
+export function GlobeIcon({ className }: { className?: string }) {
+  return (
+    <svg {...LUCIDE_STROKE} className={className}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+      <path d="M2 12h20" />
+    </svg>
+  );
+}
+
+export function ChevronDownIcon({ className }: { className?: string }) {
+  return (
+    <svg {...LUCIDE_STROKE} className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}

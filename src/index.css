@@ -1,5 +1,33 @@
 @import "tailwindcss";
 
+/* Self-hosted copies of exactly what the page used to load from Fontshare's CDN
+   and Google Fonts, so text renders byte-for-byte as before. Switzer is the
+   CDN's TrueType build — the download kit's CFF build sets visibly heavier at
+   nav sizes on Windows. The ITF FFL allows self-hosting but not modifying, so
+   these files stay as served. Google's are the Latin subsets with the same
+   unicode-range. Same origin as the page, so no stylesheet round trip to
+   another host before the text can be set. */
+@font-face { font-family: "Switzer"; src: url("/fonts/Switzer-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Switzer"; src: url("/fonts/Switzer-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Switzer"; src: url("/fonts/Switzer-Semibold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Switzer"; src: url("/fonts/Switzer-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face {
+  font-family: "EB Garamond";
+  src: url("/fonts/EBGaramond-latin.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Tiro Devanagari Hindi";
+  src: url("/fonts/TiroDevanagariHindi-Italic-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
   --font-sans: "Switzer", ui-sans-serif, system-ui, sans-serif;
   --font-switzer: "Switzer", ui-sans-serif, system-ui, sans-serif;
@@ -54,7 +82,17 @@ body::-webkit-scrollbar,
 .animate-marquee-right { animation: marquee-right 30s linear infinite; }
 
 .animate-marquee-left:hover,
-.animate-marquee-right:hover { animation-play-state: paused; }
+.animate-marquee-right:hover,
+.animate-marquee-left:focus-within { animation-play-state: paused; }
+
+/* Rows that never stop moving are hard going for people with vestibular or
+   attention disorders; their OS setting stops them outright. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-left,
+  .animate-marquee-right,
+  .animate-marquee-up,
+  .animate-marquee-down { animation: none; }
+}
 
 /* Touch only, so a mouse held down on the row does not change what it already
    does. A finger on the row stops it long enough to tap a card. */

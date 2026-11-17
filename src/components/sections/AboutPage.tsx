@@ -2,8 +2,9 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { useTranslation } from "../providers/LanguageContext";
 import GridLine from "../ui/GridLine";
+import type { View } from "../../App";
 
-export default function AboutPage({ onViewChange }: { onViewChange?: (view: "home" | "order" | "about" | "blog" | "resources" | "sustainability") => void }) {
+export default function AboutPage({ onViewChange }: { onViewChange?: (view: View) => void }) {
   const { t } = useTranslation();
   const pageRef = useRef<HTMLDivElement>(null);
 

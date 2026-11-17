@@ -2,11 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com; font-src 'self' https://api.fontshare.com https://cdn.fontshare.com https://fonts.gstatic.com; connect-src 'self';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-src https://maps.google.com https://www.google.com;" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Jupiter Engineering Solutions | Graphite Heat Exchangers &amp; Process Equipment</title>
-    <meta name="description" content="Jupiter Engineering Solutions, Nashik — design and fabrication of graphite and shell &amp; tube heat exchangers, pressure vessels and process equipment for pharmaceutical, chemical, refinery and petrochemical plants. ASME, TEMA and DIN compliant, HTRI-rated thermal design." />
+    <!-- Title and description sized to what Google shows (~60 / ~155 chars);
+         wording from docs/seo/SITE-STRUCTURE.md. -->
+    <title>Graphite Heat Exchanger Manufacturer | Jupiter Engineering</title>
+    <meta name="description" content="Graphite and shell &amp; tube heat exchangers, pressure vessels and process equipment, designed and built in Nashik. ASME, TEMA and DIN compliant." />
     <link rel="canonical" href="https://jupiterengg.co.in/" />
+    <!-- ponytail: the navbar's 144px logo, a multiple of 48 as Google wants.
+         A dedicated icon (and a 180px PNG apple-touch-icon) when one is drawn. -->
+    <link rel="icon" type="image/webp" href="/jupiter-logo-144.webp" />
     <meta name="theme-color" content="#F5F5F0" />
 
     <meta property="og:type" content="website" />
@@ -15,19 +20,59 @@
     <meta property="og:description" content="Design and fabrication of graphite and shell &amp; tube heat exchangers, pressure vessels and process equipment for pharmaceutical, chemical, refinery and petrochemical plants." />
     <meta property="og:url" content="https://jupiterengg.co.in/" />
     <!-- ponytail: reusing the existing logo. Replace with a purpose-made 1200x630
-         share card when one exists; this one is 1.2 MB and square. -->
+         share card when one exists; this one is an 800px square. -->
     <meta property="og:image" content="https://jupiterengg.co.in/jupiter-logo.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Jupiter Engineering Solutions" />
     <meta name="twitter:description" content="Graphite and shell &amp; tube heat exchangers, pressure vessels and process equipment. Nashik, India." />
     <meta name="twitter:image" content="https://jupiterengg.co.in/jupiter-logo.png" />
-    
-    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi:ital@1&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&display=swap" />
+
+    <!-- Organization + WebSite, from docs/seo/SITE-STRUCTURE.md. Unconfirmed
+         fields (founding year, sameAs profiles) are left out until the owner
+         confirms them. The address matches the footer; change both together. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://jupiterengg.co.in/#org",
+          "name": "Jupiter Engineering Solutions",
+          "url": "https://jupiterengg.co.in/",
+          "logo": "https://jupiterengg.co.in/jupiter-logo.png",
+          "email": "admin@jupiterengg.co.in",
+          "telephone": "+91-8600031275",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Gat No. 20/5, Beside Caves County Resort, Mumbai–Agra Highway, Vilholi",
+            "addressLocality": "Nashik",
+            "addressRegion": "Maharashtra",
+            "postalCode": "422010",
+            "addressCountry": "IN"
+          },
+          "founder": [
+            { "@type": "Person", "name": "Ravindra Mundada" },
+            { "@type": "Person", "name": "Viraj Mundada" }
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://jupiterengg.co.in/#website",
+          "url": "https://jupiterengg.co.in/",
+          "name": "Jupiter Engineering Solutions",
+          "publisher": { "@id": "https://jupiterengg.co.in/#org" }
+        }
+      ]
+    }
+    </script>
+
+    <!-- Fonts are self-hosted, see the @font-face rules in src/index.css. -->
+    <link rel="preload" href="/fonts/Switzer-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Switzer-Medium.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Switzer-Semibold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Switzer-Bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/EBGaramond-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/TiroDevanagariHindi-Italic-latin.woff2" as="font" type="font/woff2" crossorigin />
 
     <!-- The stylesheet paints the cream body before the bundle has mounted the
          intro, so a phone opens on a flash of cream. :empty stops matching the

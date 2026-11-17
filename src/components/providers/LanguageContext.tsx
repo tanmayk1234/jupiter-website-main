@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 
 export type Language = "en" | "gu" | "te";
 
@@ -644,15 +644,24 @@ interface LanguageContextProps {
 const LanguageContext = createContext<LanguageContextProps | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  // Storage access throws outright when the browser blocks site data, and an
+  // uncaught throw here left the whole site blank. The choice is a convenience,
+  // so without storage it just isn't remembered.
   const [language, setLanguageState] = useState<Language>(() => {
-    const saved = localStorage.getItem("site_lang");
+    let saved: string | null = null;
+    try { saved = localStorage.getItem("site_lang"); } catch {}
     return (saved === "en" || saved === "gu" || saved === "te") ? saved : "en";
   });
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
-    localStorage.setItem("site_lang", lang);
+    try { localStorage.setItem("site_lang", lang); } catch {}
   };
+
+  // Screen readers pick their voice from <html lang>.
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const t = (key: keyof typeof translations["en"]): string => {
     const langTranslations = translations[language] || translations["en"];

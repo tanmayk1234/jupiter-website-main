@@ -4,13 +4,20 @@ import { useTranslation } from "../providers/LanguageContext";
 import { PlusIcon, CloseIcon } from "../ui/icons";
 import GridLine from "../ui/GridLine";
 
-const productCardImages = [
-  "/assets/images/products/product-1.png",
-  "/assets/images/products/product-2.png",
-  "/assets/images/products/product-3.png",
-  "/assets/images/products/product-4.png",
-  "/assets/images/products/product-5.png",
+// Cards show a copy at about twice their largest drawn size. The lightbox shows
+// the full-size file, which is only fetched once a card is hovered, focused or
+// opened.
+const productImages = [
+  { card: "/assets/images/products/product-1-card.webp", full: "/assets/images/products/product-1.webp" },
+  { card: "/assets/images/products/product-2-card.webp", full: "/assets/images/products/product-2.webp" },
+  { card: "/assets/images/products/product-3-card.webp", full: "/assets/images/products/product-3.webp" },
+  { card: "/assets/images/products/product-4-card.webp", full: "/assets/images/products/product-4.webp" },
+  { card: "/assets/images/products/product-5-card.webp", full: "/assets/images/products/product-5.webp" },
 ];
+
+// Starts the full-size download while the pointer is still on its way to the
+// click, so the file is usually in cache by the time the lightbox opens.
+const prefetch = (src: string) => { new Image().src = src; };
 
 const productNameKeys = [
   "product_1_name",
@@ -21,18 +28,18 @@ const productNameKeys = [
 ] as const;
 
 const partnerLogos: { src: string; alt: string; name?: string; sizeClass?: string }[] = [
-  { src: "/assets/images/logos/clients/cb9db2da-ed44-4476-a29d-9660ab73c7b8-removebg-preview.png", alt: "Chem Process Systems" },
-  { src: "/assets/images/logos/clients/cropped-terratech-logo-2.png", alt: "Terratech" },
-  { src: "/assets/images/logos/clients/download.png", alt: "SRF" },
-  { src: "/assets/images/logos/clients/gsp-logo-website-updated-3.png", alt: "GSP Chem" },
-  { src: "/assets/images/logos/clients/keva-golden-1.png", alt: "Keva" },
-  { src: "/assets/images/logos/clients/logo (2).png", alt: "Catapharma", sizeClass: "max-h-[75%] max-w-[95%] scale-[1.15] md:scale-[1.25] origin-center" },
-  { src: "/assets/images/logos/clients/logo (3).png", alt: "Kilburn Engineering", sizeClass: "max-h-[75%] max-w-[95%] scale-[1.15] md:scale-[1.25] origin-center" },
-  { src: "/assets/images/logos/clients/logo (4).png", alt: "Laxmi Organic Industries", name: "Laxmi Organic Industries Limited" },
-  { src: "/assets/images/logos/clients/logo (5).png", alt: "Rhythm Chemicals" },
-  { src: "/assets/images/logos/clients/logo-icon-1.png", alt: "Hari Orgochem", name: "Hari Orgochem Pvt. Ltd." },
-  { src: "/assets/images/logos/clients/logo.png", alt: "Bhabani" },
-  { src: "/assets/images/logos/clients/prgana-group-logo-new.png", alt: "Pragna Group" },
+  { src: "/assets/images/logos/clients/cb9db2da-ed44-4476-a29d-9660ab73c7b8-removebg-preview.webp", alt: "Chem Process Systems" },
+  { src: "/assets/images/logos/clients/cropped-terratech-logo-2.webp", alt: "Terratech" },
+  { src: "/assets/images/logos/clients/download.webp", alt: "SRF" },
+  { src: "/assets/images/logos/clients/gsp-logo-website-updated-3.webp", alt: "GSP Chem" },
+  { src: "/assets/images/logos/clients/keva-golden-1.webp", alt: "Keva" },
+  { src: "/assets/images/logos/clients/logo-2.webp", alt: "Catapharma", sizeClass: "max-h-[75%] max-w-[95%] scale-[1.15] md:scale-[1.25] origin-center" },
+  { src: "/assets/images/logos/clients/logo-3.webp", alt: "Kilburn Engineering", sizeClass: "max-h-[75%] max-w-[95%] scale-[1.15] md:scale-[1.25] origin-center" },
+  { src: "/assets/images/logos/clients/logo-4.webp", alt: "Laxmi Organic Industries", name: "Laxmi Organic Industries Limited" },
+  { src: "/assets/images/logos/clients/logo-5.webp", alt: "Rhythm Chemicals" },
+  { src: "/assets/images/logos/clients/logo-icon-1.webp", alt: "Hari Orgochem", name: "Hari Orgochem Pvt. Ltd." },
+  { src: "/assets/images/logos/clients/logo.webp", alt: "Bhabani" },
+  { src: "/assets/images/logos/clients/prgana-group-logo-new.webp", alt: "Pragna Group" },
 ];
 
 const MIN_SCALE = 0.5;
@@ -68,8 +75,9 @@ const isPinch = (e: WheelEvent) => e.ctrlKey && Math.abs(e.deltaY) < 50;
 const touchDist = (t: TouchList) =>
   Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 
-function ProductZoomModal({ product, onClose }: { product: { img: string; name: string }; onClose: () => void }) {
+function ProductZoomModal({ product, onClose }: { product: { img: string; full: string; name: string }; onClose: () => void }) {
   const { t } = useTranslation();
+  const [fullLoaded, setFullLoaded] = useState(false);
 
   // Scale and translate are ONE piece of state. The anchored zoom reads both and
   // writes both in the same step — the new translate is a function of the old AND
@@ -280,10 +288,19 @@ function ProductZoomModal({ product, onClose }: { product: { img: string; name: 
   // on our element does not reach. Locking the body is what actually stops it,
   // and it covers keyboard scrolling too. data-lenis-prevent on the overlay
   // below is Lenis's own opt-out for the wheel path.
+  // Focus goes to the close button on open and back to the card that opened the
+  // modal on close, so keyboard users don't lose their place. Not autoFocus:
+  // that moves focus before this effect runs, so the opener would be lost.
+  const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const previous = document.body.style.overflow;
+    const opener = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
+    return () => {
+      document.body.style.overflow = previous;
+      opener?.focus();
+    };
   }, []);
 
   // Every click is preceded by a mousedown here, whether the press landed on the
@@ -357,6 +374,9 @@ function ProductZoomModal({ product, onClose }: { product: { img: string; name: 
     <div
       ref={overlayRef}
       data-lenis-prevent
+      role="dialog"
+      aria-modal="true"
+      aria-label={product.name}
       className="fixed inset-0 bg-black/85 backdrop-blur-md z-[99999] flex items-center justify-center cursor-grab active:cursor-grabbing"
       // The browser's own pinch and pan would otherwise consume the gesture
       // before these handlers see it. We implement both, anchored, so this is a
@@ -372,6 +392,7 @@ function ProductZoomModal({ product, onClose }: { product: { img: string; name: 
       <button
         onClick={onClose}
         aria-label="Close"
+        ref={closeRef}
         className="absolute top-4 right-4 md:top-6 md:right-6 z-10 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
       >
         <CloseIcon />
@@ -381,7 +402,7 @@ function ProductZoomModal({ product, onClose }: { product: { img: string; name: 
           absolute elements the centred hint ran underneath the right-aligned
           percentage at phone widths. */}
       <div className="absolute bottom-4 md:bottom-6 left-0 right-0 px-5 md:px-6 flex items-end justify-between gap-3 text-[12px] md:text-[13px] font-display select-none pointer-events-none">
-        <span className="text-white/40 min-w-0">{t(coarse ? "zoom_hint_touch" : "zoom_hint")}</span>
+        <span className="text-white/60 min-w-0">{t(coarse ? "zoom_hint_touch" : "zoom_hint")}</span>
         <span className="text-white/50 shrink-0">{Math.round(view.s * 100)}%</span>
       </div>
 
@@ -419,10 +440,19 @@ function ProductZoomModal({ product, onClose }: { product: { img: string; name: 
             transition: animate ? `transform ${RESET_MS}ms ease-out` : "none",
           }}
         >
+          {/* The full-size file has the original pixel dimensions, so the box
+              sizes exactly as before. Until it has loaded, the card's copy,
+              already in cache, paints behind it at the same size so a cold open
+              shows the product rather than an empty frame.
+              ponytail: the box only gets its size once the file's header
+              arrives, one round trip on a cold tap. If that blank moment ever
+              shows, size the box up front from the known dimensions. */}
           <img
-            src={product.img}
+            src={product.full}
             alt={product.name}
+            onLoad={() => setFullLoaded(true)}
             className="max-w-[85vw] max-h-[85vh] object-contain drop-shadow-2xl pointer-events-none"
+            style={fullLoaded ? undefined : { background: `url("${product.img}") 0 0 / 100% 100% no-repeat` }}
             draggable={false}
           />
         </div>
@@ -434,16 +464,38 @@ function ProductZoomModal({ product, onClose }: { product: { img: string; name: 
 
 export default function Cases() {
   const { t } = useTranslation();
-  const [activeProduct, setActiveProduct] = useState<{ img: string; name: string } | null>(null);
+  const [activeProduct, setActiveProduct] = useState<{ img: string; full: string; name: string } | null>(null);
 
-  const productCards = productCardImages.map((img, i) => ({
-    img,
+  const productCards = productImages.map((p, i) => ({
+    img: p.card,
+    full: p.full,
     name: t(productNameKeys[i]),
   }));
 
   // Duplicate for seamless marquee loop
   const loopCards = [...productCards, ...productCards, ...productCards];
   const loopLogos = [...partnerLogos, ...partnerLogos, ...partnerLogos];
+
+  // The track images mount once the product track is within 1000px of the
+  // viewport, and then all of them at once. loading="lazy" did not fit: each
+  // track is clipped by its overflow-hidden wrapper, so a card waiting off to the
+  // side only loaded as it slid into view, and popped in. Its distance is also
+  // the browser's to pick — Lighthouse's Chrome used ~2500px, which put the
+  // phone layout in range at load and spent the first seconds on these. At rest
+  // the track sits 1500px+ below the first screen on phones and ~500px clear of
+  // the 1000px margin at 1350x940; every box has a fixed size, so mounting the
+  // images later moves nothing.
+  const productTrackRef = useRef<HTMLDivElement>(null);
+  const [tracksNear, setTracksNear] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setTracksNear(true);
+      observer.disconnect();
+    }, { rootMargin: "1000px 0px" });
+    observer.observe(productTrackRef.current!);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section id="cases-section" className="relative overflow-hidden" style={{ backgroundColor: "#F5F5F0" }}>
@@ -456,31 +508,43 @@ export default function Cases() {
           <span className="text-black font-semibold text-[13px] tracking-widest uppercase mb-4 block">
             {t("our_products_label")}
           </span>
-          <h3 className="font-display font-medium text-[clamp(1.8rem,3vw,3rem)] leading-[1.1] tracking-[-0.02em] text-black max-w-[700px]">
+          <h2 className="font-display font-medium text-[clamp(1.8rem,3vw,3rem)] leading-[1.1] tracking-[-0.02em] text-black max-w-[700px]">
             {t("our_products_heading")} <em className="font-accent font-normal tracking-normal">{t("our_products_heading_italic")}</em> {t("our_products_heading_2")}
-          </h3>
-          <p className="font-display text-[14px] text-black/50 mt-4 max-w-[55ch] leading-relaxed">
+          </h2>
+          <p className="font-display text-[14px] text-black/60 mt-4 max-w-[55ch] leading-relaxed">
             {t("our_products_desc")}
           </p>
         </div>
       </div>
 
       {/* Product cards marquee (left) */}
-      <div className="md:ml-[max(1.5rem,min(5vw,4rem))] overflow-hidden my-6 md:my-8">
+      <div ref={productTrackRef} className="md:ml-[max(1.5rem,min(5vw,4rem))] overflow-hidden my-6 md:my-8">
         <div className="flex gap-5 md:gap-8 animate-marquee-left" style={{ width: "max-content" }}>
           {loopCards.map((p, i) => (
             <button
               key={i}
               onClick={() => setActiveProduct(p)}
+              // Copies two and three only make the loop seamless: keep them out
+              // of the tab order and the screen reader, which got every product
+              // three times.
+              aria-hidden={i >= productCards.length || undefined}
+              tabIndex={i >= productCards.length ? -1 : undefined}
+              // mouseenter rather than pointerenter: a finger that lands on a
+              // card only to scroll the page fires pointerenter and would pull
+              // a full-size file nobody asked for. Touch gets mouseenter only
+              // from a tap, just before the click.
+              onMouseEnter={() => prefetch(p.full)}
+              onFocus={() => prefetch(p.full)}
               className="group relative flex-shrink-0 w-[280px] md:w-[320px] lg:w-[360px] h-[400px] md:h-[460px] rounded-xl md:rounded-2xl overflow-hidden flex flex-col cursor-pointer text-left"
             >
               {/* Product image — transparent bg on gradient card */}
               <div className="flex-1 overflow-hidden relative bg-gradient-to-b from-white to-[#EEEEE8] flex items-center justify-center p-8">
-                <img
+                {tracksNear && <img
                   src={p.img}
                   alt={p.name}
+                  decoding="async"
                   className="w-full h-full object-contain drop-shadow-lg transition-transform duration-700 group-hover:scale-110"
-                />
+                />}
                 {/* Hover overlay */}
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
                 {/* Zoom icon on hover */}
@@ -517,10 +581,10 @@ export default function Cases() {
           <span className="text-black font-semibold text-[13px] tracking-widest uppercase mb-4 block">
             {t("our_clients_label")}
           </span>
-          <h3 className="font-display font-medium text-[clamp(1.8rem,3vw,3rem)] leading-[1.1] tracking-[-0.02em] text-black max-w-[700px]">
+          <h2 className="font-display font-medium text-[clamp(1.8rem,3vw,3rem)] leading-[1.1] tracking-[-0.02em] text-black max-w-[700px]">
             {t("our_clients_heading")} <em className="font-accent font-normal tracking-normal">{t("our_clients_heading_italic")}</em> {t("our_clients_heading_2")}
-          </h3>
-          <p className="font-display text-[14px] text-black/50 mt-4 max-w-[55ch] leading-relaxed">
+          </h2>
+          <p className="font-display text-[14px] text-black/60 mt-4 max-w-[55ch] leading-relaxed">
             {t("our_clients_desc")}
           </p>
         </div>
@@ -530,12 +594,13 @@ export default function Cases() {
       <div className="md:ml-[max(1.5rem,min(5vw,4rem))] overflow-hidden border-t border-b border-black">
         <div className="flex animate-marquee-right" style={{ width: "max-content" }}>
           {loopLogos.map((logo, i) => (
-            <div key={i} className="flex-shrink-0 flex flex-col items-center justify-center w-[200px] md:w-[250px] h-[110px] md:h-[130px] border-r border-black px-6">
-              <img
+            <div key={i} aria-hidden={i >= partnerLogos.length || undefined} className="flex-shrink-0 flex flex-col items-center justify-center w-[200px] md:w-[250px] h-[110px] md:h-[130px] border-r border-black px-6">
+              {tracksNear && <img
                 src={logo.src}
                 alt={logo.alt}
+                decoding="async"
                 className={`${logo.sizeClass || "max-h-[55%] max-w-[80%]"} object-contain hover:scale-105 transition-all duration-300 mix-blend-multiply`}
-              />
+              />}
               {logo.name && (
                 <span className="mt-2 font-display text-[11px] md:text-[12px] font-bold text-black/60 tracking-wide text-center leading-tight whitespace-nowrap">
                   {logo.name}

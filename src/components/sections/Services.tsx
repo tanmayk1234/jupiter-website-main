@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { useTranslation } from "../providers/LanguageContext";
 import { PlusIcon } from "../ui/icons";
 import GridLine from "../ui/GridLine";
+import type { View } from "../../App";
 
 // Decorative + marks scattered in the black bg
 const plusMarks = [
@@ -15,16 +16,26 @@ const plusMarks = [
 const FRAME_COUNT = 132;
 
 // Both viewports scrub the same 132-frame sequence; they differ only in which
-// copy of it they fetch. Desktop pulls /frames (800x1422, 7.1 MB). A phone pulls
-// /frames-mobile (440x782, 2.1 MB) — the canvas is about 300 CSS px wide there,
+// copy of it they fetch. Desktop pulls /frames (800x1422, 4.4 MB). A phone pulls
+// /frames-mobile (440x782, 1.5 MB) — the canvas is about 300 CSS px wide there,
 // so the larger set is detail nobody can see, paid for on mobile data.
-function loadSequence(canvas: HTMLCanvasElement, dir: string) {
+//
+// Nothing is fetched until `trigger` is within 1500px of the viewport. Fetched on
+// mount, the 132 requests went out while the intro was still playing and competed
+// with the first screen. The section starts at least 2,200px below the first
+// screen on desktops and tablets and 2,650px below it on phones (measured from 360
+// to 2560 wide, in all three languages), so a page nobody scrolls fetches none of
+// it, and a visitor scrolling down has 1500px of scrolling in hand before the
+// canvas comes into view.
+function loadSequence(canvas: HTMLCanvasElement, dir: string, trigger: Element) {
   const ctx2d = canvas.getContext("2d");
   if (!ctx2d) return null;
 
   const images: HTMLImageElement[] = [];
-  let loadedCount = 0;
-  let currentFrame = 0;
+  // The frame the scrub last asked for, kept apart from what is on the canvas.
+  // The scrub can get ahead of the downloads, and the frame it is waiting on has
+  // to draw when it arrives, not on the next scroll tick.
+  let wantedFrame = 0;
   let dimensionsSet = false;
 
   const renderFrame = (index: number) => {
@@ -38,27 +49,37 @@ function loadSequence(canvas: HTMLCanvasElement, dir: string) {
     }
     ctx2d.clearRect(0, 0, canvas.width, canvas.height);
     ctx2d.drawImage(img, 0, 0);
-    currentFrame = index;
   };
 
-  for (let i = 1; i <= FRAME_COUNT; i++) {
-    const img = new Image();
-    img.src = `${dir}/frame_${String(i).padStart(4, "0")}.jpg`;
-    const frameIndex = i - 1;
-    img.onload = () => {
-      loadedCount++;
-      // Draw the frame immediately if it is the currently active frame, or the very first loaded frame
-      if (frameIndex === currentFrame || (loadedCount === 1 && currentFrame === 0)) {
-        renderFrame(frameIndex);
-      }
-    };
-    images.push(img);
-  }
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    observer.disconnect();
+    for (let i = 1; i <= FRAME_COUNT; i++) {
+      const img = new Image();
+      // The first frame is the one the canvas shows as it comes into view; the
+      // rest queue behind it in the order the scrub plays them.
+      img.fetchPriority = i === 1 ? "high" : "low";
+      img.src = `${dir}/frame_${String(i).padStart(4, "0")}.webp`;
+      const frameIndex = i - 1;
+      img.onload = () => {
+        // Draw the frame if the scrub is waiting on it, or if the canvas is still empty
+        if (frameIndex === wantedFrame || !dimensionsSet) renderFrame(frameIndex);
+      };
+      images.push(img);
+    }
+  }, { rootMargin: "1500px 0px" });
+  observer.observe(trigger);
 
-  return renderFrame;
+  return {
+    show: (index: number) => {
+      wantedFrame = index;
+      renderFrame(index);
+    },
+    stop: () => observer.disconnect(),
+  };
 }
 
-export default function Services({ onViewChange }: { onViewChange?: (view: "home" | "order" | "about" | "blog" | "resources" | "sustainability") => void }) {
+export default function Services({ onViewChange }: { onViewChange?: (view: View) => void }) {
   const { language, t } = useTranslation();
   const sectionRef  = useRef<HTMLElement>(null);
   const canvasRef   = useRef<HTMLCanvasElement>(null);
@@ -116,7 +137,7 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
   // --- Scroll-driven frame animation ---
   useEffect(() => {
     // Each viewport fetches only its own copy of the sequence; the phone runs the
-    // effect below instead. Without this gate a phone downloaded the 7.1 MB
+    // effect below instead. Without this gate a phone downloaded the 4.4 MB
     // desktop set for a canvas inside a `hidden md:block` wrapper that never paints.
     // ponytail: checked once on mount, not on resize. Crossing 768px without a
     // reload leaves one canvas unfed; costs nothing to live with.
@@ -125,8 +146,8 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
     const canvas = canvasRef.current;
     if (!canvas || !sectionRef.current) return;
 
-    const renderFrame = loadSequence(canvas, "/frames");
-    if (!renderFrame) return;
+    const sequence = loadSequence(canvas, "/frames", sectionRef.current);
+    if (!sequence) return;
 
     // GSAP context for ScrollTrigger
     const gsapCtx = gsap.context(() => {
@@ -143,10 +164,12 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
           scrub: 0.5,
         },
         onUpdate: () => {
-          renderFrame(Math.round(obj.frame));
+          sequence.show(Math.round(obj.frame));
         },
       });
-      // Timeline to handle entrance fade-in, hold, and exit fade-out smoothly
+      // Entrance fade-in, then hold. No exit fade: this timeline ends as the last
+      // panel arrives, so one left that panel's text beside an empty space. The
+      // sticky video scrolls away with the section instead.
       const containerTl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -162,13 +185,13 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
       )
       .to(videoContainerRef.current,
         { opacity: 1, scale: 1, duration: 8, ease: "none" }
-      )
-      .to(videoContainerRef.current,
-        { opacity: 0, scale: 0.95, duration: 1, ease: "none" }
       );
     }, sectionRef);
 
-    return () => gsapCtx.revert();
+    return () => {
+      sequence.stop();
+      gsapCtx.revert();
+    };
   }, []);
 
   // --- Same sequence on a phone, scrubbed by its own pinned track ---
@@ -179,8 +202,8 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
     const track = mTrackRef.current;
     if (!canvas || !track) return;
 
-    const renderFrame = loadSequence(canvas, "/frames-mobile");
-    if (!renderFrame) return;
+    const sequence = loadSequence(canvas, "/frames-mobile", track);
+    if (!sequence) return;
 
     const gsapCtx = gsap.context(() => {
       const obj = { frame: 0 };
@@ -192,11 +215,14 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
         // holds the text panels below, and the sequence should have finished
         // playing by the time they arrive.
         scrollTrigger: { trigger: track, start: "top top", end: "bottom bottom", scrub: 0.5 },
-        onUpdate: () => renderFrame(Math.round(obj.frame)),
+        onUpdate: () => sequence.show(Math.round(obj.frame)),
       });
     }, track);
 
-    return () => gsapCtx.revert();
+    return () => {
+      sequence.stop();
+      gsapCtx.revert();
+    };
   }, []);
 
   return (
@@ -217,9 +243,6 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
         <div ref={mTrackRef} className="relative h-[200svh]">
           <div className="sticky top-0 h-svh flex items-center justify-center px-8">
             <div className="relative w-full max-w-[300px] aspect-[9/16] flex items-center justify-center">
-              <div
-                className="absolute w-[120%] h-[120%] bg-blue-600/20 rounded-full filter blur-[70px] -z-10 pointer-events-none"
-              />
               <canvas
                 ref={mCanvasRef}
                 width={440}
@@ -229,10 +252,7 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
                   height: "100%",
                   borderRadius: "1.25rem",
                   display: "block",
-                  boxShadow: "0 20px 40px -12px rgba(0, 40, 255, 0.35), 0 0 40px rgba(0, 40, 255, 0.2)",
                   border: "1px solid rgba(255, 255, 255, 0.1)",
-                  position: "relative",
-                  zIndex: 10,
                 }}
               />
             </div>
@@ -311,14 +331,7 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
               padding: '2rem',
             }}
           >
-            {/* Ambient backlight glow container */}
             <div ref={videoContainerRef} className="relative w-full max-w-[420px] aspect-[9/16] flex items-center justify-center">
-              {/* Soft radial blue glow */}
-              <div 
-                className="absolute w-[120%] h-[120%] bg-blue-600/20 rounded-full filter blur-[80px] -z-10 animate-pulse pointer-events-none"
-                style={{ animationDuration: '4s' }}
-              />
-              
               <canvas
                 ref={canvasRef}
                 width={800}
@@ -328,10 +341,7 @@ export default function Services({ onViewChange }: { onViewChange?: (view: "home
                   height: '100%',
                   borderRadius: '1.5rem',
                   display: 'block',
-                  boxShadow: '0 25px 50px -12px rgba(0, 40, 255, 0.35), 0 0 50px rgba(0, 40, 255, 0.2)',
                   border: '1px solid rgba(255, 255, 255, 0.1)',
-                  position: 'relative',
-                  zIndex: 10,
                 }}
               />
             </div>

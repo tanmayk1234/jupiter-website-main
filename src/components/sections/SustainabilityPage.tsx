@@ -4,6 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useTranslation } from "../providers/LanguageContext";
 import { PlusIcon } from "../ui/icons";
 import GridLine from "../ui/GridLine";
+import type { View } from "../../App";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -18,7 +19,7 @@ function LeafIcon({ className = "" }: { className?: string }) {
 }
 
 /* ─── Component ─── */
-export default function SustainabilityPage({ onViewChange }: { onViewChange?: (view: "home" | "order" | "about" | "blog" | "resources" | "sustainability") => void }) {
+export default function SustainabilityPage({ onViewChange }: { onViewChange?: (view: View) => void }) {
   const { t } = useTranslation();
   const pageRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -131,7 +132,7 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
         <div className="hero-reveal max-w-[1100px] mx-auto md:pl-16 mt-12 md:mt-16">
           <div className="rounded-2xl md:rounded-3xl overflow-hidden h-[300px] md:h-[460px] relative">
             <img
-              src="/assets/images/sustainability/hero.png"
+              src="/assets/images/sustainability/hero.webp"
               alt="Sustainable industrial facility with green vegetation"
               className="w-full h-full object-cover"
             />
@@ -156,15 +157,17 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
           <h2 className="font-medium text-[clamp(2rem,3.5vw,3.5rem)] leading-[1.05] tracking-[-0.03em] mb-4">
             {t("sust_green_init_title")} <em className="font-accent font-normal tracking-normal italic">{t("sust_green_init_italic")}</em> {t("sust_green_init_title_2")}
           </h2>
-          <p className="text-black/50 text-[15px] mb-12 max-w-[50ch]">
+          <p className="text-black/60 text-[15px] mb-12 max-w-[50ch]">
             {t("sust_green_init_desc")}
           </p>
 
           {/* Image banner */}
           <div className="rounded-2xl overflow-hidden mb-12 h-[220px] md:h-[320px]">
             <img
-              src="/assets/images/sustainability/green-initiatives.png"
+              src="/assets/images/sustainability/green-initiatives.webp"
               alt="Solar panels, water treatment, and emissions control"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
             />
           </div>
@@ -177,7 +180,7 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
                 className="green-card group bg-white rounded-2xl border border-black/8 p-7 md:p-8 flex flex-col gap-5 hover:shadow-lg hover:-translate-y-1 transition-all duration-500"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{card.icon}</span>
+                  <span className="text-2xl" aria-hidden="true">{card.icon}</span>
                   <h3 className="font-semibold text-[18px] tracking-tight leading-snug">{card.title}</h3>
                 </div>
                 <p className="text-[14px] text-black/60 leading-[1.65]">{card.desc}</p>
@@ -193,8 +196,10 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
           {/* Image */}
           <div className="w-full md:w-[45%] shrink-0 rounded-2xl overflow-hidden h-[350px] md:h-[480px] relative group">
             <img
-              src="/assets/images/sustainability/environment.png"
+              src="/assets/images/sustainability/environment.webp"
               alt="Pollution control equipment"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />

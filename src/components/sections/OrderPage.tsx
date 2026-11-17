@@ -121,8 +121,11 @@ export default function OrderPage() {
               {/* Contact Info */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="flex flex-col gap-2">
-                  <label className="text-[13px] font-semibold text-black/60">{t("order_form_name")}</label>
+                  <label htmlFor="order-name" className="text-[13px] font-semibold text-black/60">{t("order_form_name")}</label>
                   <input
+                    id="order-name"
+                    name="name"
+                    autoComplete="name"
                     type="text"
                     required
                     value={formData.name}
@@ -131,8 +134,11 @@ export default function OrderPage() {
                   />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <label className="text-[13px] font-semibold text-black/60">{t("order_form_email")}</label>
+                  <label htmlFor="order-email" className="text-[13px] font-semibold text-black/60">{t("order_form_email")}</label>
                   <input
+                    id="order-email"
+                    name="email"
+                    autoComplete="email"
                     type="email"
                     required
                     value={formData.email}
@@ -144,8 +150,10 @@ export default function OrderPage() {
 
               {/* Message */}
               <div className="flex flex-col gap-2">
-                <label className="text-[13px] font-semibold text-black/60">{t("order_form_message")}</label>
+                <label htmlFor="order-message" className="text-[13px] font-semibold text-black/60">{t("order_form_message")}</label>
                 <textarea
+                  id="order-message"
+                  name="message"
                   rows={4}
                   required
                   value={formData.message}
@@ -158,8 +166,8 @@ export default function OrderPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-black/5 pt-8">
                 {/* Material */}
                 <div className="flex flex-col gap-4">
-                  <h3 className="font-semibold text-base tracking-tight">{t("order_form_material")}</h3>
-                  <div className="flex flex-col gap-2.5">
+                  <h2 id="order-material" className="font-semibold text-base tracking-tight">{t("order_form_material")}</h2>
+                  <div role="radiogroup" aria-labelledby="order-material" className="flex flex-col gap-2.5">
                     {[
                       { id: "graphite", label: "Graphite (Corrosion-Proof)" },
                       { id: "hastelloy", label: "Hastelloy Alloys" },
@@ -185,8 +193,8 @@ export default function OrderPage() {
 
                 {/* Exchanger Type */}
                 <div className="flex flex-col gap-4">
-                  <h3 className="font-semibold text-base tracking-tight">{t("order_form_type")}</h3>
-                  <div className="flex flex-col gap-2.5">
+                  <h2 id="order-type" className="font-semibold text-base tracking-tight">{t("order_form_type")}</h2>
+                  <div role="radiogroup" aria-labelledby="order-type" className="flex flex-col gap-2.5">
                     {[
                       { id: "shell-tube", label: "Shell & Tube Exchanger" },
                       { id: "block", label: "Block Type Graphite Exchanger" },

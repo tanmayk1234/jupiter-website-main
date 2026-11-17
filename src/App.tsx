@@ -19,10 +19,12 @@ import SustainabilityPage from "./components/sections/SustainabilityPage";
 
 import { LanguageProvider } from "./components/providers/LanguageContext";
 
+export type View = "home" | "order" | "about" | "blog" | "resources" | "sustainability";
+
 export default function App() {
   const [loaderComplete, setLoaderComplete] = useState(false);
   const [heroStart, setHeroStart] = useState(false);
-  const [currentView, setCurrentView] = useState<"home" | "order" | "about" | "blog" | "resources" | "sustainability">("home");
+  const [currentView, setCurrentView] = useState<View>("home");
 
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
@@ -34,7 +36,7 @@ export default function App() {
   const handleHeroStart = useCallback(() => {
     setHeroStart(true);
   }, []);
-  
+
   const handleLoaderComplete = useCallback(() => {
     setLoaderComplete(true);
   }, []);
@@ -59,7 +61,7 @@ export default function App() {
     <LenisProvider>
       <LanguageProvider>
         <CustomCursor />
-        
+
         {/* Step 1: black screen + orbit line animation (IntroLoader) */}
         {!loaderComplete && (
           <IntroLoader
@@ -71,24 +73,26 @@ export default function App() {
         {/* Step 2: jupiter main website */}
         <div>
           <Navbar isLoaded={heroStart} currentView={currentView} onViewChange={setCurrentView} />
-          
-          {currentView === "home" && (
-            <>
-              <Hero isLoaded={heroStart} onViewChange={setCurrentView} />
-              <PainPoints onViewChange={setCurrentView} />
-              <Cases />
-              <Services onViewChange={setCurrentView} />
-              <Testimonials onViewChange={setCurrentView} />
-              <CTASection onNavigate={() => { setCurrentView("order"); window.scrollTo(0, 0); }} />
-            </>
-          )}
-          
-          {currentView === "order" && <OrderPage />}
-          {currentView === "about" && <AboutPage onViewChange={setCurrentView} />}
-          {(currentView === "blog" || currentView === "resources") && (
-            <PlaceholderPage type={currentView} />
-          )}
-          {currentView === "sustainability" && <SustainabilityPage onViewChange={setCurrentView} />}
+
+          <main>
+            {currentView === "home" && (
+              <>
+                <Hero isLoaded={heroStart} onViewChange={setCurrentView} />
+                <PainPoints onViewChange={setCurrentView} />
+                <Cases />
+                <Services onViewChange={setCurrentView} />
+                <Testimonials onViewChange={setCurrentView} />
+                <CTASection onNavigate={() => { setCurrentView("order"); window.scrollTo(0, 0); }} />
+              </>
+            )}
+
+            {currentView === "order" && <OrderPage />}
+            {currentView === "about" && <AboutPage onViewChange={setCurrentView} />}
+            {(currentView === "blog" || currentView === "resources") && (
+              <PlaceholderPage type={currentView} />
+            )}
+            {currentView === "sustainability" && <SustainabilityPage onViewChange={setCurrentView} />}
+          </main>
 
           <Footer onViewChange={setCurrentView} />
         </div>
@@ -96,4 +100,3 @@ export default function App() {
     </LenisProvider>
   );
 }
-

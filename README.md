@@ -32,7 +32,10 @@ src/components/layout/          Navbar, Footer
 src/components/providers/       LanguageContext (en/gu/te), LenisProvider
 src/components/ui/              GridLine, icons, Lottie, SplitText, CustomCursor
 public/assets/lottie/           intro + hero orbit animations (lottie JSON)
-public/frames/, frames-mobile/  132 JPGs scrubbed onto a canvas in Services
+public/frames/, frames-mobile/  132 WebP frames scrubbed onto a canvas in Services
+public/fonts/                   self-hosted Switzer (as served by Fontshare's CDN;
+                                its licence forbids modifying them), EB Garamond
+                                and Tiro Devanagari Hindi italic (Latin subsets)
 public/contact.php              enquiry endpoint (SMTP)
 contact-config.sample.php       template for the server-side mail credentials
 docs/seo/                       SEO strategy and roadmap

@@ -1,8 +1,9 @@
 import { useTranslation } from "../providers/LanguageContext";
 import { PlusIcon } from "../ui/icons";
 import GridLine from "../ui/GridLine";
+import type { View } from "../../App";
 
-export default function Testimonials({ onViewChange }: { onViewChange?: (view: "home" | "order" | "about" | "blog" | "resources" | "sustainability") => void }) {
+export default function Testimonials({ onViewChange }: { onViewChange?: (view: View) => void }) {
   const { language, t } = useTranslation();
 
   const testimonialsLeft = [
@@ -90,49 +91,34 @@ export default function Testimonials({ onViewChange }: { onViewChange?: (view: "
         {/* Right Infinite Vertical Scrolling Columns (2 Lanes) */}
         <div className="w-full md:w-[55%] flex flex-row gap-6 h-[500px] md:h-full overflow-hidden relative" style={{ maskImage: "linear-gradient(to bottom, transparent, black 10%, black 90%, transparent)" }}>
           
-          {/* Lane 1: Scrolling UP */}
-          <div className="w-full md:w-1/2 h-full overflow-hidden">
-            <div className="flex flex-col gap-6 animate-marquee-up" style={{ height: "max-content" }}>
-              {[...testimonialsLeft, ...testimonialsLeft].map((t, i) => (
-                <div key={`l-${i}`} className="bg-white rounded-xl p-6 md:p-8 flex flex-col gap-5 shadow-sm">
-                  {t.name && (
-                    <div className="flex items-center gap-3">
-                      <img src={t.image} alt={t.name} className="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover grayscale" />
-                      <div>
-                        <h4 className="font-display font-semibold text-[14px] text-black leading-tight">{t.name}</h4>
-                        <p className="font-display text-[12px] md:text-[13px] text-black/50 leading-tight mt-1">{t.title}</p>
+          {/* Lane 1 scrolls up, lane 2 (desktop only) scrolls down */}
+          {[
+            { items: testimonialsLeft, lane: "w-full md:w-1/2", track: "animate-marquee-up" },
+            { items: testimonialsRight, lane: "hidden md:block w-1/2", track: "animate-marquee-down" },
+          ].map(({ items, lane, track }, l) => (
+            <div key={l} className={`${lane} h-full overflow-hidden`}>
+              <div className={`flex flex-col gap-6 ${track}`} style={{ height: "max-content" }}>
+                {[...items, ...items].map((t, i) => (
+                  // The second copy only makes the loop seamless, so screen
+                  // readers get each quote once.
+                  <div key={i} aria-hidden={i >= items.length || undefined} className="bg-white rounded-xl p-6 md:p-8 flex flex-col gap-5 shadow-sm">
+                    {t.name && (
+                      <div className="flex items-center gap-3">
+                        <img src={t.image} alt={t.name} loading="lazy" decoding="async" className="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover grayscale" />
+                        <div>
+                          <h3 className="font-display font-semibold text-[14px] text-black leading-tight">{t.name}</h3>
+                          <p className="font-display text-[12px] md:text-[13px] text-black/60 leading-tight mt-1">{t.title}</p>
+                        </div>
                       </div>
-                    </div>
-                  )}
-                  <p className="font-display text-[15px] md:text-[16px] text-black/90 leading-[1.5] font-medium">
-                    {t.text}
-                  </p>
-                </div>
-              ))}
+                    )}
+                    <p className="font-display text-[15px] md:text-[16px] text-black/90 leading-[1.5] font-medium">
+                      {t.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-
-          {/* Lane 2: Scrolling DOWN */}
-          <div className="hidden md:block w-1/2 h-full overflow-hidden">
-            <div className="flex flex-col gap-6 animate-marquee-down" style={{ height: "max-content" }}>
-              {[...testimonialsRight, ...testimonialsRight].map((t, i) => (
-                <div key={`r-${i}`} className="bg-white rounded-xl p-6 md:p-8 flex flex-col gap-5 shadow-sm">
-                  {t.name && (
-                    <div className="flex items-center gap-3">
-                      <img src={t.image} alt={t.name} className="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover grayscale" />
-                      <div>
-                        <h4 className="font-display font-semibold text-[14px] text-black leading-tight">{t.name}</h4>
-                        <p className="font-display text-[12px] md:text-[13px] text-black/50 leading-tight mt-1">{t.title}</p>
-                      </div>
-                    </div>
-                  )}
-                  <p className="font-display text-[15px] md:text-[16px] text-black/90 leading-[1.5] font-medium">
-                    {t.text}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
+          ))}
 
         </div>
 
