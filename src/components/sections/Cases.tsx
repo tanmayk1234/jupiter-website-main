@@ -497,6 +497,95 @@ export default function Cases() {
     return () => observer.disconnect();
   }, []);
 
+  // The visitor can move the product row themselves: swipe on touch, drag with
+  // a mouse, or scroll sideways (trackpad, shift+wheel). It seeks the CSS marquee
+  // rather than replacing it, so the auto-slide, its hover pause and the seamless
+  // loop are untouched and carry on from wherever the row was left. Vertical
+  // gestures are not handled here at all, so the page scrolls as before.
+  // ponytail: no fling momentum after release; add a decaying rAF seek if the
+  // row feels stiff on phones.
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = marqueeRef.current!;
+
+    // Moves the row `px` to the right (negative: left).
+    const seek = (px: number) => {
+      const anim = el.getAnimations?.()[0]; // none under prefers-reduced-motion
+      const d = anim?.effect?.getComputedTiming().duration;
+      if (!anim || typeof d !== "number" || !d) return;
+      // One loop travels a third of the track (see marquee-left in index.css).
+      const t = (Number(anim.currentTime) || 0) - (px / (el.offsetWidth / 3)) * d;
+      anim.currentTime = ((t % d) + d) % d; // a negative time would unapply the transform
+    };
+
+    let drag: { id: number; startX: number; x: number; active: boolean } | null = null;
+    let swallowClick = false;
+
+    const end = () => {
+      if (!drag) return;
+      if (drag.active) {
+        delete el.dataset.dragging;
+        // The press focused the card, and :focus-within would hold the row
+        // paused long after the drag.
+        const focused = document.activeElement as HTMLElement | null;
+        if (focused && el.contains(focused)) focused.blur();
+        // The click, if one comes, is dispatched before this runs.
+        setTimeout(() => { swallowClick = false; });
+      }
+      drag = null;
+    };
+
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      drag = { id: e.pointerId, startX: e.clientX, x: e.clientX, active: false };
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (e.buttons === 0) return end(); // released outside the row before capture
+      if (!drag.active) {
+        if (Math.abs(e.clientX - drag.startX) <= DRAG_SLOP) return;
+        drag.active = true;
+        swallowClick = true; // a drag that ends on a card must not open it
+        el.dataset.dragging = "";
+        el.setPointerCapture(e.pointerId);
+      }
+      seek(e.clientX - drag.x);
+      drag.x = e.clientX;
+    };
+
+    const onClick = (e: MouseEvent) => {
+      if (!swallowClick) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    // Native and non-passive: preventDefault keeps a sideways trackpad swipe
+    // from turning into browser back/forward, and stopPropagation keeps Lenis,
+    // which listens on window, from scrolling the page with it.
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // vertical: the page's
+      e.preventDefault();
+      e.stopPropagation();
+      seek(-e.deltaX * (e.deltaMode === 1 ? LINE_PX : 1));
+    };
+
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener("click", onClick, true);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", end);
+      el.removeEventListener("pointercancel", end);
+      el.removeEventListener("click", onClick, true);
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, []);
+
   return (
     <section id="cases-section" className="relative overflow-hidden" style={{ backgroundColor: "#F5F5F0" }}>
       {/* Global Vertical Line */}
@@ -519,7 +608,9 @@ export default function Cases() {
 
       {/* Product cards marquee (left) */}
       <div ref={productTrackRef} className="md:ml-[max(1.5rem,min(5vw,4rem))] overflow-hidden my-6 md:my-8">
-        <div className="flex gap-5 md:gap-8 animate-marquee-left" style={{ width: "max-content" }}>
+        {/* pan-y: the browser keeps vertical swipes for the page and hands the
+            horizontal ones to the drag handler above. */}
+        <div ref={marqueeRef} className="flex gap-5 md:gap-8 animate-marquee-left" style={{ width: "max-content", touchAction: "pan-y pinch-zoom" }}>
           {loopCards.map((p, i) => (
             <button
               key={i}
@@ -543,6 +634,7 @@ export default function Cases() {
                   src={p.img}
                   alt={p.name}
                   decoding="async"
+                  draggable={false}
                   className="w-full h-full object-contain drop-shadow-lg transition-transform duration-700 group-hover:scale-110"
                 />}
                 {/* Hover overlay */}
@@ -563,7 +655,7 @@ export default function Cases() {
                 </div>
                 <div className="absolute inset-0 flex items-center justify-center translate-y-full group-hover:translate-y-0 transition-transform duration-300">
                    <div className="flex items-center justify-center gap-2 w-[calc(100%-12px)] h-[calc(100%-12px)] bg-white text-black rounded-lg font-display font-semibold text-[14px]">
-                      <span className="flex items-center justify-center w-4 h-4 text-black shrink-0">
+                      <span className="flex items-center justify-center w-4 h-4 text-accent shrink-0">
                         <PlusIcon size={10} />
                       </span>
                       {t("view_product")}

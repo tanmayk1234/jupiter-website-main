@@ -66,11 +66,6 @@ export const translations = {
     // Cases
     
     // Services (Heat Exchangers)
-    services_1_body: "Engineered for high-pressure and high-temperature processes. We design shell and tube heat exchangers that deliver optimal thermal performance and maximum durability under extreme industrial conditions across pharma, chemical, and petrochemical plants.",
-    services_2_body: "Unmatched corrosion resistance for aggressive chemical processing. Our graphite polyblock heat exchangers provide exceptional thermal conductivity, making them ideal for handling highly corrosive acids like HCl, H₂SO₄, and phosphoric acid.",
-    services_3_body: "Optimized heat transfer using advanced HTRI 9 calculations, proprietary software, and AspenTech process simulations. We customize tube configurations and baffle spacing to minimize pressure drop and prevent fouling.",
-    services_4_body: "Complete maintenance, refurbishing, and re-tubing services backed by our 6,000 sq. ft. workshop with 35-foot EOT crane. We ensure your heat transfer systems run continuously at peak performance.",
-    services_discover_btn: "Discover our solutions",
     
     // Testimonials
     testimonials_subtext: "From thermal design to custom fabrication, we deliver heat exchangers and pressure vessels engineered for maximum operational reliability across pharmaceuticals, chemicals, and refineries.",
@@ -275,11 +270,6 @@ export const translations = {
     // Cases
     
     // Services (Heat Exchangers)
-    services_1_body: "ઉચ્ચ દબાણ અને ઉચ્ચ તાપમાનની પ્રક્રિયાઓ માટે એન્જિનિયર્ડ. અમે ફાર્મા, કેમિકલ અને પેટ્રોકેમિકલ પ્લાન્ટ્સમાં કઠિન ઔદ્યોગિક પરિસ્થિતિઓમાં શ્રેષ્ઠ થર્મલ પ્રદર્શન અને મહત્તમ ટકાઉપણું પ્રદાન કરતા શેલ અને ટ્યુબ એક્સચેન્જર્સ ડિઝાઇન કરીએ છીએ.",
-    services_2_body: "આક્રમક રાસાયણિક પ્રક્રિયાઓ માટે અતુલ્ય કાટ પ્રતિકારક શક્તિ. અમારા ગ્રેફાઇટ પોલીબ્લોક હીટ એક્સચેન્જર્સ અસાધારણ થર્મલ વાહકતા પ્રદાન કરે છે, જે HCl, H₂SO₄ અને ફોસ્ફોરિક એસિડ જેવા અતિશય કાટ ખાનારા દ્રાવણોના સંચાલન માટે આદર્શ બનાવે છે.",
-    services_3_body: "અદ્યતન HTRI 9 ગણતરીઓ, પ્રોપ્રાયટરી સોફ્ટવેર અને AspenTech પ્રોસેસ સિમ્યુલેશનનો ઉપયોગ કરીને ઓપ્ટિમાઇઝ હીટ ટ્રાન્સફર. પ્રેશર ડ્રોપ ઘટાડવા અને ટ્યુબમાં જમા થતા કચરાને રોકવા માટે અમે ટ્યુબ ગોઠવણી અને બેફલ સ્પેસિંગને કસ્ટમાઇઝ કરીએ છીએ.",
-    services_4_body: "સંપૂર્ણ જાળવણી, નવીનીકરણ અને રી-ટ્યુબિંગ સેવાઓ, 35 ફૂટ EOT ક્રેન સાથે અમારા 6,000 ચો.ફૂટ. વર્કશોપ દ્વારા સમર્થિત. અમે ખાતરી કરીએ છીએ કે તમારી હીટ ટ્રાન્સફર સિસ્ટમ્સ પીક પર્ફોર્મન્સ પર સતત કાર્યરત રહે.",
-    services_discover_btn: "અમારા સોલ્યુશન્સ શોધો",
     
     // Testimonials
     testimonials_subtext: "થર્મલ ડિઝાઇનથી લઈને કસ્ટમ ફેબ્રિકેશન સુધી, અમે ફાર્માસ્યુટિકલ્સ, કેમિકલ્સ અને રિફાઇનરીઓમાં મહત્તમ ઓપરેશનલ વિશ્વસનીયતા માટે એન્જિનિયર્ડ હીટ એક્સચેન્જર્સ અને પ્રેશર વેસલ્સ પ્રદાન કરીએ છીએ.",
@@ -485,11 +475,6 @@ export const translations = {
     // Cases
     
     // Services (Heat Exchangers)
-    services_1_body: "అధిక పీడనం మరియు అధిక ఉష్ణోగ్రత ప్రక్రియల కోసం రూపొందించబడింది. ఫార్మా, కెమికల్ మరియు పెట్రోకెమికల్ ప్లాంట్లలో కఠినమైన పారిశ్రామిక పరిస్థితులలో ఉత్తమ థర్మల్ పనితీరు మరియు గరిష్ట మన్నికను అందించే షెల్ మరియు ట్యూబ్ ఎక్స్‌చేంజర్‌లను మేము డిజైన్ చేస్తాము.",
-    services_2_body: "తీవ్రమైన రసాయన ప్రక్రియల కోసం ఎదురులేని తుప్పు నిరోధకత. మా గ్రాఫైట్ పాలీబ్లాక్ హీట్ ఎక్స్‌చేంజర్లు అసాధారణమైన థర్మల్ వాహకతను అందిస్తాయి, HCl, H₂SO₄ మరియు ఫాస్ఫారిక్ ఆమ్లం వంటి అత్యంత తుప్పు పట్టించే ద్రావణాలను నిర్వహించడానికి అనువుగా ఉంటాయి.",
-    services_3_body: "అధునాతన HTRI 9 లెక్కలు, ప్రొప్రైటరీ సాఫ్ట్‌వేర్ మరియు AspenTech ప్రాసెస్ సిమ్యులేషన్‌లను ఉపయోగించి ఆప్టిమైజ్ చేయబడిన ఉష్ణ బదిలీ. పీడన డ్రాప్‌ను తగ్గించడానికి మరియు ట్యూబ్‌లలో వ్యర్థాలు చేరకుండా ఉండటానికి మేము ట్యూబ్ లేఅవుట్‌లు మరియు బాఫిల్ స్పేసింగ్‌ను అనుకూలీకరిస్తాము.",
-    services_4_body: "35-అడుగుల EOT క్రేన్‌తో మా 6,000 చ.అ. వర్క్‌షాప్ ద్వారా మద్దతునిచ్చే పూర్తి నిర్వహణ, పునరుద్ధరణ మరియు రీ-ట్యూబింగ్ సేవలు. మీ హీట్ ట్రాన్స్‌ఫర్ సిస్టమ్‌లు గరిష్ట పనితీరుతో నిరంతరం పనిచేయడాన్ని మేము నిర్ధారిస్తాము.",
-    services_discover_btn: "మా పరిష్కారాలను కనుగొనండి",
     
     // Testimonials
     testimonials_subtext: "థర్మల్ డిజైన్ నుండి కస్టమ్ ఫ్యాబ్రికేషన్ వరకు, ఫార్మాస్యూటికల్స్, కెమికల్స్ మరియు రిఫైనరీలలో గరిష్ట కార్యాచరణ విశ్వసనీయత కోసం రూపొందించబడిన హీట్ ఎక్స్‌చేంజర్లు మరియు ప్రెజర్ వెసెల్స్ అందిస్తాము.",

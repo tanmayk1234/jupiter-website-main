@@ -220,7 +220,7 @@ export default function OrderPage() {
               </div>
 
               {status === "error" && (
-                <div className="rounded-xl border border-[#FF5A00]/30 bg-[#FFF3ED] px-4 py-3.5 text-[14px] leading-[1.5]">
+                <div className="rounded-xl border border-accent/30 bg-[#FFF3ED] px-4 py-3.5 text-[14px] leading-[1.5]">
                   <p className="font-semibold mb-1">That did not go through.</p>
                   <p className="text-black/70 mb-1">{errorMsg}</p>
                   <a
@@ -238,8 +238,8 @@ export default function OrderPage() {
                 disabled={status === "sending"}
                 className="group inline-flex items-center gap-3 bg-black text-white rounded-full font-display font-medium text-[15px] pr-5 pl-1.5 py-1.5 transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-800 self-start disabled:opacity-60 disabled:hover:scale-100 disabled:cursor-wait"
               >
-                <span className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-black transition-all duration-500 ease-out group-hover:scale-110">
-                  <PlusIcon className="text-black transition-transform duration-500 ease-out group-hover:rotate-180" />
+                <span className="flex items-center justify-center w-8 h-8 rounded-full bg-accent text-white transition-all duration-500 ease-out group-hover:scale-110">
+                  <PlusIcon className="text-white transition-transform duration-500 ease-out group-hover:rotate-180" />
                 </span>
                 {status === "sending" ? "Sending..." : t("order_form_submit")}
               </button>

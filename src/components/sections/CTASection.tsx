@@ -76,7 +76,7 @@ export default function CTASection({ onNavigate }: { onNavigate?: () => void }) 
 
             {localizedComparisons.map((item, i) => (
               <div key={`bad-${i}`} className={CARD}>
-                <div className={`${BADGE} bg-[#FFE9E0] text-[#FF5A00]`}>
+                <div className={`${BADGE} bg-[#FFE9E0] text-accent`}>
                   <CloseIcon size={12} />
                 </div>
                 <p className={CARD_TEXT}>{item.bad}</p>
@@ -114,7 +114,7 @@ export default function CTASection({ onNavigate }: { onNavigate?: () => void }) 
               onClick={onNavigate || (() => { window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }); })}
               className="group inline-flex items-center gap-3 bg-black text-white rounded-full font-display font-medium text-[15px] pr-5 pl-1.5 py-1.5 transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-800 shadow-lg shadow-black/10"
             >
-              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-black transition-all duration-500 ease-out group-hover:scale-110">
+              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-accent text-white transition-all duration-500 ease-out group-hover:scale-110">
                 <PlusIcon size={12} />
               </span>
               {t("cta_btn")}

@@ -111,8 +111,8 @@ export default function PlaceholderPage({ type }: PlaceholderPageProps) {
                 </p>
               </div>
               <div className="border-t border-black/5 pt-4 mt-6 flex justify-between items-center">
-                <span className="text-[12px] font-semibold text-[#0028FF]">{item.date}</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-[#0028FF]">
+                <span className="text-[12px] font-semibold text-accent">{item.date}</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-accent">
                   <path d="M5 12h14M12 5l7 7-7 7" />
                 </svg>
               </div>

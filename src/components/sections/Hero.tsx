@@ -13,8 +13,8 @@ function WGBButton({ label, onClick }: { label: string; onClick?: () => void }) 
       onClick={onClick}
       className="group inline-flex items-center gap-3 rounded-full font-display font-medium text-[15px] pr-5 pl-1.5 py-1.5 transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl bg-black text-white hover:bg-neutral-800"
     >
-      <span className="flex items-center justify-center w-8 h-8 rounded-full transition-all duration-500 ease-out bg-white group-hover:scale-110">
-        <PlusIcon className="text-black transition-transform duration-500 ease-out group-hover:rotate-180" />
+      <span className="flex items-center justify-center w-8 h-8 rounded-full transition-all duration-500 ease-out bg-accent group-hover:scale-110">
+        <PlusIcon className="text-white transition-transform duration-500 ease-out group-hover:rotate-180" />
       </span>
       {label}
     </button>
@@ -41,8 +41,16 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
   // Each viewport mounts only its own pair of orbit lotties. Both pairs used to
   // mount everywhere, so every device fetched, built and played two animations
   // inside a display:none wrapper.
-  // ponytail: checked once on mount, not on resize, same as Services.tsx.
-  const [isDesktop] = useState(() => window.matchMedia("(min-width: 768px)").matches);
+  // If the window crosses the breakpoint later (a rotated tablet, DevTools'
+  // device toolbar), the other pair mounts and goes straight to its loop.
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia("(min-width: 768px)").matches);
+  const [switched, setSwitched] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onChange = () => { setIsDesktop(mq.matches); setSwitched(true); };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -101,7 +109,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
           its own above the headline (below), not a layer behind the text. */}
       <div className="max-md:hidden absolute inset-0 w-full h-full pointer-events-none z-0 scale-[1.1] md:scale-[1.15] translate-x-0 md:translate-x-[5%] translate-y-[-5%] md:translate-y-[-2%]">
         <div className="hidden md:block w-full h-full">
-          <div ref={introLottieRef} className="absolute inset-0 w-full h-full">
+          <div ref={introLottieRef} className="absolute inset-0 w-full h-full" style={switched ? { opacity: 0 } : undefined}>
             {isDesktop && <Lottie
               ref={preloaderPlayerRef}
               src="/assets/lottie/preloader-orbit.json"
@@ -124,11 +132,12 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
               className="absolute inset-0 w-full h-full"
             />}
           </div>
-          <div ref={loopLottieRef} className="absolute inset-0 w-full h-full opacity-0">
+          <div ref={loopLottieRef} className="absolute inset-0 w-full h-full opacity-0" style={switched ? { opacity: 1 } : undefined}>
             {isDesktop && <Lottie
               ref={loopPlayerRef}
               src="/assets/lottie/loop-circles.json"
               loop
+              autoplay={switched}
               className="absolute inset-0 w-full h-full"
             />}
           </div>
@@ -168,11 +177,12 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
               className="absolute inset-0 w-full h-full"
             />}
           </div>
-          <div ref={mobileLottieRef} className="absolute inset-0 w-full h-full opacity-0">
+          <div ref={mobileLottieRef} className="absolute inset-0 w-full h-full opacity-0" style={switched ? { opacity: 1 } : undefined}>
             {!isDesktop && <Lottie
               ref={mobilePlayerRef}
               src="/assets/lottie/mobile-orbit-loop.json"
               loop
+              autoplay={switched}
               className="absolute inset-0 w-full h-full"
             />}
           </div>

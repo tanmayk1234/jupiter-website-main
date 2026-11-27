@@ -5,6 +5,28 @@ import { useTranslation, Language } from "../providers/LanguageContext";
 import { PlusIcon, GlobeIcon, ChevronDownIcon } from "../ui/icons";
 import type { View } from "../../App";
 
+// The mark is two layers of the same size: the orange orb, and the black "e."
+// which turns white on a dark bar. As one image it could not do that — the
+// invert that flipped the old black gear turns the orange blue.
+// Sized in px rather than with aspect-ratio, which Safari 14 does not have.
+const MARK_RATIO = 254 / 146;
+function BrandMark({ onDark, height }: { onDark: boolean; height: number }) {
+  return (
+    <span className="relative block shrink-0" style={{ height, width: height * MARK_RATIO }}>
+      <img src="/jupiter-mark-orb.webp" alt="" className="absolute inset-0 w-full h-full" />
+      <img
+        src="/jupiter-mark-ink.webp"
+        alt=""
+        className="absolute inset-0 w-full h-full transition-[filter] duration-300"
+        // invert(0), not none, on cream: the filter is then set up when the
+        // page loads instead of on the first dark section, where it stalled
+        // the scroll in the middle of the 3D section.
+        style={{ filter: `invert(${onDark ? 1 : 0})` }}
+      />
+    </span>
+  );
+}
+
 export default function Navbar({
   isLoaded = true,
   currentView,
@@ -181,7 +203,8 @@ export default function Navbar({
         <div
           className={`hidden md:block absolute bottom-0 right-0 h-[1.5px] transition-colors duration-300 ${borderColor}`}
           style={{
-            left: "calc(max(1.5rem, min(5vw, 4rem)) + 24px)",
+            // Clear of the mark's "e.", which ends 59px right of the grid line.
+            left: "calc(max(1.5rem, min(5vw, 4rem)) + 64px)",
           }}
         />
 
@@ -194,32 +217,18 @@ export default function Navbar({
           }}
         />
 
-        {/* Jupiter logo — centered exactly at line intersection, no background color, cut to cut */}
+        {/* Jupiter mark — its orb centred exactly on the line intersection, the
+            "e." running on along the bottom border. The orb is 48px across and
+            its centre sits 25px into the image, hence the offset. */}
         <div
           className="hidden md:block absolute pointer-events-none z-30"
           style={{
             bottom: 0,
-            left: "max(1.5rem, min(5vw, 4rem))",
-            transform: "translate(-50%, 50%)",
-            width: "48px",
-            height: "48px",
-            backgroundColor: "transparent",
+            left: "calc(max(1.5rem, min(5vw, 4rem)) - 25px)",
+            transform: "translateY(50%)",
           }}
         >
-          {/* A 144px copy, three times this 48px box. The 2048px original stays
-              in public/ only as the og:image. */}
-          <img
-            src="/jupiter-logo-144.webp"
-            alt="Jupiter"
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "contain",
-              display: "block",
-              filter: onDark ? "invert(1)" : "none",
-              transition: "filter 300ms",
-            }}
-          />
+          <BrandMark onDark={onDark} height={48} />
         </div>
 
         <div className="flex items-stretch h-14 md:h-16 relative">
@@ -240,12 +249,7 @@ export default function Navbar({
               aria-label="Jupiter Engineering Solutions, go to home"
               className="md:hidden flex items-center gap-2 min-w-0 mr-2"
             >
-              <img
-                src="/jupiter-logo-144.webp"
-                alt=""
-                className="w-7 h-7 object-contain shrink-0 transition-[filter] duration-300"
-                style={{ filter: onDark ? "invert(1)" : "none" }}
-              />
+              <BrandMark onDark={onDark} height={28} />
               <span className="font-friz font-medium tracking-[0.06em] text-[13px] leading-tight text-left truncate">
                 Jupiter Engineering Solutions
               </span>
@@ -360,8 +364,8 @@ export default function Navbar({
                 onClick={() => { onViewChange("order"); window.scrollTo(0, 0); }}
                 className="group inline-flex items-center gap-2 bg-black text-white rounded-full font-display font-medium text-[13px] pl-1.5 pr-4 py-1 hover:bg-neutral-800 transition-colors duration-300"
               >
-                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-white transition-all duration-500 ease-out group-hover:scale-110">
-                  <PlusIcon size={10} className="text-black transition-transform duration-500 ease-out group-hover:rotate-180" />
+                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-accent transition-all duration-500 ease-out group-hover:scale-110">
+                  <PlusIcon size={10} className="text-white transition-transform duration-500 ease-out group-hover:rotate-180" />
                 </span>
                 {t("talk_to_us")}
               </button>

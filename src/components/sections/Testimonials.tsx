@@ -80,7 +80,7 @@ export default function Testimonials({ onViewChange }: { onViewChange?: (view: V
               onClick={() => { onViewChange?.("order"); window.scrollTo(0, 0); }}
               className="group inline-flex items-center gap-3 bg-black text-white rounded-full font-display font-medium text-[15px] pr-5 pl-1.5 py-1.5 transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-800 shrink-0"
             >
-              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-white text-black transition-all duration-500 ease-out group-hover:scale-110">
+              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-accent text-white transition-all duration-500 ease-out group-hover:scale-110">
                 <PlusIcon size={10} />
               </span>
               {t("talk_to_us")}
