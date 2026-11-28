@@ -27,13 +27,21 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   // The build runs while the visitor is still scrolling the sections above, so
   // it is cut into slices. Between slices the page gets a frame, and while the
   // visitor is mid-scroll the next slice waits (at most 300 ms) for a pause.
-  // Done in one go it froze the scroll twice, ~0.4 s each.
-  let lastScroll = 0;
+  // Done in one go it froze the scroll twice, ~0.4 s each. The waiting has a
+  // 1 s budget for the whole build: with ~100 slices, someone scrolling
+  // steadily down got here to a blank stage for 15-20 s.
+  let lastScroll = 0, waitLeft = 1000;
   const onScroll = () => { lastScroll = performance.now(); };
   addEventListener("scroll", onScroll, { passive: true });
   const breathe = () => new Promise((resolve) => {
     const start = performance.now();
-    const check = (t) => (t - lastScroll > 120 || t - start > 300 ? setTimeout(resolve) : requestAnimationFrame(check));
+    let prev = start;
+    const check = (t) => {
+      if (t - lastScroll > 120 || t - start > 300 || waitLeft <= 0) return setTimeout(resolve);
+      waitLeft -= t - prev;
+      prev = t;
+      requestAnimationFrame(check);
+    };
     requestAnimationFrame(check);
   });
 
