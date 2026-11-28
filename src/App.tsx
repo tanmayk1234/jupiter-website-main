@@ -71,31 +71,29 @@ export default function App() {
         )}
 
         {/* Step 2: jupiter main website */}
-        <div>
-          <Navbar isLoaded={heroStart} currentView={currentView} onViewChange={setCurrentView} />
+        <Navbar isLoaded={heroStart} currentView={currentView} onViewChange={setCurrentView} />
 
-          <main>
-            {currentView === "home" && (
-              <>
-                <Hero isLoaded={heroStart} onViewChange={setCurrentView} />
-                <PainPoints onViewChange={setCurrentView} />
-                <Cases />
-                <Services onViewChange={setCurrentView} />
-                <Testimonials onViewChange={setCurrentView} />
-                <CTASection onNavigate={() => { setCurrentView("order"); window.scrollTo(0, 0); }} />
-              </>
-            )}
+        <main>
+          {currentView === "home" && (
+            <>
+              <Hero isLoaded={heroStart} onViewChange={setCurrentView} />
+              <PainPoints onViewChange={setCurrentView} />
+              <Cases />
+              <Services onViewChange={setCurrentView} />
+              <Testimonials onViewChange={setCurrentView} />
+              <CTASection onNavigate={() => { setCurrentView("order"); window.scrollTo(0, 0); }} />
+            </>
+          )}
 
-            {currentView === "order" && <OrderPage />}
-            {currentView === "about" && <AboutPage onViewChange={setCurrentView} />}
-            {(currentView === "blog" || currentView === "resources") && (
-              <PlaceholderPage type={currentView} />
-            )}
-            {currentView === "sustainability" && <SustainabilityPage onViewChange={setCurrentView} />}
-          </main>
+          {currentView === "order" && <OrderPage />}
+          {currentView === "about" && <AboutPage onViewChange={setCurrentView} />}
+          {(currentView === "blog" || currentView === "resources") && (
+            <PlaceholderPage type={currentView} />
+          )}
+          {currentView === "sustainability" && <SustainabilityPage onViewChange={setCurrentView} />}
+        </main>
 
-          <Footer onViewChange={setCurrentView} />
-        </div>
+        <Footer onViewChange={setCurrentView} />
       </LanguageProvider>
     </LenisProvider>
   );

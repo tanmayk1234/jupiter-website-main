@@ -78,7 +78,7 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
     if (btnsRef.current) {
       gsap.fromTo(btnsRef.current.children,
         { y: 20, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.8, delay: 3.4, stagger: 0.1, ease: "power3.out" }
+        { y: 0, opacity: 1, duration: 0.8, delay: 3.4, ease: "power3.out" }
       );
     }
     // Fade in the grid lines after the circle finishes drawing
@@ -108,39 +108,37 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
       {/* Background Lottie — desktop only. On a phone the orbit is a block of
           its own above the headline (below), not a layer behind the text. */}
       <div className="max-md:hidden absolute inset-0 w-full h-full pointer-events-none z-0 scale-[1.1] md:scale-[1.15] translate-x-0 md:translate-x-[5%] translate-y-[-5%] md:translate-y-[-2%]">
-        <div className="hidden md:block w-full h-full">
-          <div ref={introLottieRef} className="absolute inset-0 w-full h-full" style={switched ? { opacity: 0 } : undefined}>
-            {isDesktop && <Lottie
-              ref={preloaderPlayerRef}
-              src="/assets/lottie/preloader-orbit.json"
-              onComplete={() => {
-                // Reset loop to frame 0 and start it just as crossfade begins
-                loopPlayerRef.current?.stop();
-                loopPlayerRef.current?.play();
-                gsap.to(loopLottieRef.current, {
-                  opacity: 1,
-                  duration: 1.8,
-                  ease: "power2.inOut",
-                });
-                gsap.to(introLottieRef.current, {
-                  opacity: 0,
-                  duration: 1.6,
-                  delay: 0.4,
-                  ease: "power2.inOut",
-                });
-              }}
-              className="absolute inset-0 w-full h-full"
-            />}
-          </div>
-          <div ref={loopLottieRef} className="absolute inset-0 w-full h-full opacity-0" style={switched ? { opacity: 1 } : undefined}>
-            {isDesktop && <Lottie
-              ref={loopPlayerRef}
-              src="/assets/lottie/loop-circles.json"
-              loop
-              autoplay={switched}
-              className="absolute inset-0 w-full h-full"
-            />}
-          </div>
+        <div ref={introLottieRef} className="absolute inset-0 w-full h-full" style={switched ? { opacity: 0 } : undefined}>
+          {isDesktop && <Lottie
+            ref={preloaderPlayerRef}
+            src="/assets/lottie/preloader-orbit.json"
+            onComplete={() => {
+              // Reset loop to frame 0 and start it just as crossfade begins
+              loopPlayerRef.current?.stop();
+              loopPlayerRef.current?.play();
+              gsap.to(loopLottieRef.current, {
+                opacity: 1,
+                duration: 1.8,
+                ease: "power2.inOut",
+              });
+              gsap.to(introLottieRef.current, {
+                opacity: 0,
+                duration: 1.6,
+                delay: 0.4,
+                ease: "power2.inOut",
+              });
+            }}
+            className="absolute inset-0 w-full h-full"
+          />}
+        </div>
+        <div ref={loopLottieRef} className="absolute inset-0 w-full h-full opacity-0" style={switched ? { opacity: 1 } : undefined}>
+          {isDesktop && <Lottie
+            ref={loopPlayerRef}
+            src="/assets/lottie/loop-circles.json"
+            loop
+            autoplay={switched}
+            className="absolute inset-0 w-full h-full"
+          />}
         </div>
       </div>
 
@@ -192,20 +190,18 @@ export default function Hero({ isLoaded, onViewChange }: { isLoaded: boolean; on
       {/* Content */}
       <div className="relative z-10 w-full max-w-[1100px] md:pl-10">
         {/* Headline */}
-        <div>
-          <SplitText
-            key={language}
-            as="h1"
-            startTrigger={isLoaded}
-            delay={hasAnimated ? 0.05 : 2.6}
-            className="hero-headline font-display font-medium text-[clamp(2.25rem,5.8vw,8rem)] leading-[0.92] tracking-[-0.04em] m-0 text-black mb-8"
-            text={
-              <>
-                {t("hero_headline_1")}<br />{t("hero_headline_2")}<br /><em className="font-accent font-normal tracking-normal">{t("hero_headline_3")}</em>
-              </>
-            }
-          />
-        </div>
+        <SplitText
+          key={language}
+          as="h1"
+          startTrigger={isLoaded}
+          delay={hasAnimated ? 0.05 : 2.6}
+          className="hero-headline font-display font-medium text-[clamp(2.25rem,5.8vw,8rem)] leading-[0.92] tracking-[-0.04em] m-0 text-black mb-8"
+          text={
+            <>
+              {t("hero_headline_1")}<br />{t("hero_headline_2")}<br /><em className="font-accent font-normal tracking-normal">{t("hero_headline_3")}</em>
+            </>
+          }
+        />
 
         {/* Subtext + buttons */}
         <div className="flex flex-col gap-6">
