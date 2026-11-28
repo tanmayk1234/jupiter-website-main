@@ -703,7 +703,9 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
   const tl = gsap.timeline({
     defaults: { ease: "power2.inOut" },
-    scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub: 1 },
+    // Lenis already smooths the scroll and frame() eases the camera; a 1 s
+    // scrub on top left the model drifting ~1.5 s after the wheel stopped
+    scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub: 0.5 },
   });
   const at = (vars, pos, dur) => tl.to(state, { ...vars, duration: dur }, pos);
   const ch = (id) => root.querySelector(`[data-ch="${id}"]`);
@@ -739,10 +741,10 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   at({ flow: 0, xray: 0 }, 80, 4);
   at({ cut: 0 }, 81, 7);
   at({ dark: 0 }, 83, 6);
-  // 04 lifecycle
+  // 04 lifecycle, in once the fade is done (see theme())
   at({ az: -0.5, el: 0.17, dist: 13.8, ty: 0.15, ox: 0.2, oy: 0.2, idle: 1, fit: 1, paz: 0.32 }, 82, 10);
-  chIn("4", 87);
-  at({ count: 1 }, 89, 7);
+  chIn("4", 89);
+  at({ count: 1 }, 91, 7);
   tl.set({}, {}, 100);
 
   const counters = [...root.querySelectorAll("[data-count]")].map((el) => ({ el, to: +el.dataset.count, last: -1 }));
@@ -779,15 +781,28 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
   const bg = new THREE.Color(), ink = new THREE.Color();
   const rootStyle = root.style;
-  let lastDark = -1;
+  // Rewriting --bg/--ink on the section restyles every element under it, the
+  // hidden chapters and labels too: ~2.5 ms a write, twice a frame through the
+  // fades, which made them stutter. So only the chrome on screen through a fade
+  // follows it frame by frame, plus the section's own background (not
+  // inherited, so cheap; it shows below the stage when a phone's address bar
+  // hides). The section's colours switch once, at each end of the fade. That
+  // relies on no chapter or label being visible mid-fade: see the timeline.
+  const fading = [rail, ".hx-line", ".hx-progress", ".hx-fade"].map((el) => (typeof el === "string" ? root.querySelector(el) : el).style);
+  let lastDark = -1, rootDark = -1;
   function theme(d) {
-    if (Math.abs(d - lastDark) < 0.002) return;
+    const end = d < 0.002 ? 0 : d > 0.998 ? 1 : -1;
+    if (Math.abs(d - lastDark) < 0.002 && (end < 0 || end === rootDark)) return;
+    if (end >= 0) d = end;
     lastDark = d;
     bg.lerpColors(PAPER, INK, d);
     ink.lerpColors(INK, PAPER, d);
     renderer.setClearColor(bg);
-    rootStyle.setProperty("--bg", bg.getStyle());
-    rootStyle.setProperty("--ink", ink.getStyle());
+    const b = bg.getStyle(), i = ink.getStyle();
+    const colors = (s) => { s.setProperty("--bg", b); s.setProperty("--ink", i); };
+    fading.forEach(colors);
+    rootStyle.backgroundColor = b;
+    if (end >= 0 && end !== rootDark) { colors(rootStyle); rootDark = end; }
     plusMat.color.copy(ink);
     plusMat.opacity = 0.2 - 0.1 * d;
     shadowMat.opacity = 0.2 * (1 - d);

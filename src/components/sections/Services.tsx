@@ -193,7 +193,8 @@ export default function Services({ onViewChange }: { onViewChange?: (view: View)
         <canvas aria-hidden="true" />
         <div className="hx-labels" data-labels aria-hidden="true" />
         <div className="hx-progress" aria-hidden="true"><i data-progress /></div>
-        <GridLine className="absolute bg-[var(--ink)]" />
+        <GridLine className="absolute bg-[var(--ink)] hx-line" />
+        <div className="hx-fade" aria-hidden="true" />
 
         <div className="hx-copy">
           <article className="ch hero" data-ch="hero"><div>
