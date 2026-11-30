@@ -85,7 +85,7 @@ export default function Footer({ onViewChange }: FooterProps) {
           <p className="font-semibold text-lg text-accent">Jupiter Engineering Solutions</p>
           <p><strong>Registered Office & Factory:</strong> Gat No. 20/5, Besides Caves County Resorts, Mumbai Agra Highway, Villholi, Nashik - 422010, Maharashtra, India.</p>
           <p><strong>Partners:</strong> Ravindra Mundada, Viraj Mundada</p>
-          <p><strong>Contact Info:</strong> admin@jupiterengg.co.in | +91 8600031275 / +91 9766963331</p>
+          <p><strong>Contact Info:</strong> admin@jupiterengg.co.in | +91 8600031275 / +91 77570 17922</p>
           <p><strong>Certifications:</strong> Design & fabrication facility.</p>
         </>
       ) : language === "gu" ? (
@@ -93,7 +93,7 @@ export default function Footer({ onViewChange }: FooterProps) {
           <p className="font-semibold text-lg text-accent">જ્યુપિટર એન્જિનિયરિંગ સોલ્યુશન્સ</p>
           <p><strong>રજિસ્ટર્ડ ઓફિસ અને ફેક્ટરી:</strong> ગેટ નં. ૨૦/૫, કેવ્ઝ કાઉન્ટી રિસોર્ટ્સ પાસે, મુંબઈ આગ્રા હાઇવે, વિલ્હોળી, નાશિક - ૪૨૨૦૧૦, મહારાષ્ટ્ર, ભારત.</p>
           <p><strong>ભાગીદારો:</strong> રવિન્દ્ર મુંદડા, વિરાજ મુંદડા</p>
-          <p><strong>સંપર્ક:</strong> admin@jupiterengg.co.in | +91 8600031275 / +91 9766963331</p>
+          <p><strong>સંપર્ક:</strong> admin@jupiterengg.co.in | +91 8600031275 / +91 77570 17922</p>
           <p><strong>પ્રમાણપત્ર:</strong> ડિઝાઇન અને ફેબ્રિકેશન સુવિધા.</p>
         </>
       ) : (
@@ -101,7 +101,7 @@ export default function Footer({ onViewChange }: FooterProps) {
           <p className="font-semibold text-lg text-accent">జూపిటర్ ఇంజనీరింగ్ సొల్యూషన్స్</p>
           <p><strong>రిజిస్టర్డ్ ఆఫీస్ & ఫ్యాక్టరీ:</strong> గేట్ నం. 20/5, కేవ్స్ కౌంటీ రిసార్ట్స్ పక్కన, ముంబై ఆగ్రా హైవే, విల్హోళీ, నాశిక్ - 422010, మహారాష్ట్ర, భారతదేశం.</p>
           <p><strong>భాగస్వాములు:</strong> రవీంద్ర ముందాడ, విరాజ్ ముందాడ</p>
-          <p><strong>సంప్రదించండి:</strong> admin@jupiterengg.co.in | +91 8600031275 / +91 9766963331</p>
+          <p><strong>సంప్రదించండి:</strong> admin@jupiterengg.co.in | +91 8600031275 / +91 77570 17922</p>
           <p><strong>ధృవీకరణలు:</strong> డిజైన్ & ఫ్యాబ్రికేషన్ ప్లాంట్.</p>
         </>
       );
@@ -263,7 +263,7 @@ export default function Footer({ onViewChange }: FooterProps) {
               <span>Gat No. 20/5, Beside Caves County Resort, Mumbai–Agra Highway, Vilholi, Nashik 422010, Maharashtra, India</span>
               <span className="flex flex-wrap gap-x-5">
                 <a href="tel:+918600031275" className="text-white hover:text-white/70 transition-colors inline-flex items-center min-h-[44px]">+91 8600031275</a>
-                <a href="tel:+919766963331" className="text-white hover:text-white/70 transition-colors inline-flex items-center min-h-[44px]">+91 9766963331</a>
+                <a href="tel:+917757017922" className="text-white hover:text-white/70 transition-colors inline-flex items-center min-h-[44px]">+91 77570 17922</a>
                 <a href="mailto:admin@jupiterengg.co.in" className="text-white hover:text-white/70 transition-colors inline-flex items-center min-h-[44px]">admin@jupiterengg.co.in</a>
               </span>
             </address>
