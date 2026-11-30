@@ -6,7 +6,7 @@ import GridLine from "../ui/GridLine";
 import type { View } from "../../App";
 
 // The scroll-driven 3D heat exchanger (three.js, ../three/graphiteHx.js) that
-// replaced the 132-frame image scrub. The section is 1000vh tall with a sticky
+// replaced the 132-frame image scrub. The section is 500vh tall with a sticky
 // stage; the timeline in graphiteHx.js maps scroll to the camera, the exploded
 // view, the cutaway and the flow, and fades these chapters in and out. The page
 // behind it goes from the site's cream to black and back, so it meets the cream

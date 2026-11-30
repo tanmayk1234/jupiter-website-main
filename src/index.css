@@ -144,7 +144,7 @@ body::-webkit-scrollbar,
   --hot: var(--color-accent);
   --cold: #5cc8ff;
   position: relative;
-  height: 1000vh;
+  height: 500vh;
   background: var(--bg);
   color: var(--ink);
 }
@@ -157,8 +157,9 @@ body::-webkit-scrollbar,
 .hx em { font-family: var(--font-tiro); font-style: italic; font-weight: 400; letter-spacing: 0; }
 
 /* the navbar turns dark while this band passes under it: timeline 58 to 86,
-   where the stage is more black than cream, over the 900vh of scroll */
-.hx-dark-band { position: absolute; left: 0; width: 1px; top: calc(522vh + 64px); height: 252vh; pointer-events: none; }
+   where the stage is more black than cream, over the timeline's 380vh of scroll
+   (500vh, less the stage, less the 20vh it ends early: see graphiteHx.js) */
+.hx-dark-band { position: absolute; left: 0; width: 1px; top: calc(220.4vh + 64px); height: 106.4vh; pointer-events: none; }
 
 .hx-labels { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .hx .tag { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; --a: 0; }

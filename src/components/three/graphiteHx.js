@@ -445,7 +445,9 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
       tubes.forEach(([y, z], i) => im.setMatrixAt(i, m.makeTranslation(0, y, z)));
       im.castShadow = true;
       im.receiveShadow = true;
-      im.renderOrder = 1;
+      // Bore before tube: under the x-ray (no depth writes) the two tied in the
+      // transparent sort, so their order, and the shading, flipped as the camera moved.
+      im.renderOrder = mat === mats.tubeInner ? 1 : 2;
       gBundle.add(im);
     }
   }
@@ -733,20 +735,17 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
   await breathe();
   // ---------------------------------------------------------- scroll state
-  // Everything the scroll controls lives here; the timeline scrubs it and the
-  // render loop reads it. Camera values are eased again in the loop.
+  // Everything the scroll controls lives here; the timeline sets it and the
+  // render loop reads it.
   const state = {
     az: 0.62, el: 0.2, dist: 12.6, tx: 0.1, ty: 0.05, tz: 0, ox: 0.165, oy: 0.09, fit: 1, paz: 0.32,
     explode: 0, chan: 0, cut: 0, dark: 0, flow: 0, xray: 0, l1: 0, l2: 0, l3: 0, idle: 1, count: 0,
   };
-  const cur = { ...state };
 
-  const tl = gsap.timeline({
-    defaults: { ease: "power2.inOut" },
-    // Lenis already smooths the scroll and frame() eases the camera; a 1 s
-    // scrub on top left the model drifting ~1.5 s after the wheel stopped
-    scrollTrigger: { trigger: root, start: "top top", end: "bottom bottom", scrub: 0.5 },
-  });
+  // Paused: frame() moves it to one smoothed scroll progress a frame (see there).
+  // It ends 20vh before the stage unpins, so the smoothing has caught up by then.
+  const tl = gsap.timeline({ defaults: { ease: "power2.inOut" }, paused: true });
+  const st = ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom+=20%" });
   const at = (vars, pos, dur) => tl.to(state, { ...vars, duration: dur }, pos);
   const ch = (id) => root.querySelector(`[data-ch="${id}"]`);
   const chIn = (id, pos) => tl.fromTo(ch(id), { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 3.5, ease: "power2.out" }, pos);
@@ -762,7 +761,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   at({ l1: 0 }, 27, 3);
   chOut("1", 27);
   // 02 graphite close-up
-  at({ chan: 1, az: -0.88, el: 0.15, dist: 3.1, tx: -2.76, ty: 0.02, ox: 0.11, oy: 0.17, fit: 1.2 }, 28, 12);
+  at({ chan: 1, az: -0.88, el: 0.15, dist: 3.1, tx: -2.76, ty: 0.02, ox: 0.11, oy: 0.17, fit: 1.2, paz: -0.32 }, 28, 12);
   chIn("2", 33);
   at({ l2: 1 }, 37, 3);
   at({ l2: 0 }, 46, 3);
@@ -782,22 +781,22 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   at({ cut: 0 }, 81, 7);
   at({ dark: 0 }, 83, 6);
   // 04 lifecycle, in once the fade is done (see theme())
-  at({ az: -0.5, el: 0.17, dist: 13.8, ty: 0.15, ox: 0.2, oy: 0.2, idle: 1, fit: 1, paz: 0.32 }, 82, 10);
+  at({ az: -0.5, el: 0.17, dist: 13.8, ty: 0.15, ox: 0.2, oy: 0.2, idle: 1, fit: 1, paz: -0.32 }, 82, 10);
   chIn("4", 89);
   at({ count: 1 }, 91, 7);
   tl.set({}, {}, 100);
+  // Until frame() takes over at the end of the build, the copy follows the scroll as is.
+  const follow = () => tl.progress(st.progress);
+  gsap.ticker.add(follow);
 
   const counters = [...root.querySelectorAll("[data-count]")].map((el) => ({ el, to: +el.dataset.count, last: -1 }));
 
   // ---------------------------------------------------------------- chrome
   const rail = root.querySelector(".rail");
   const railButtons = [...rail.querySelectorAll("button")];
-  const CHAPTER_AT = { 1: 0.2, 2: 0.39, 3: 0.72, 4: 0.95 };
+  const CHAPTER_AT = { 1: 0.2, 2: 0.39, 3: 0.72, 4: 0.98 };
   const CHAPTER_SPAN = [[0.09, 0.3], [0.3, 0.5], [0.55, 0.82], [0.82, 1.01]];
-  const goTo = (e) => {
-    const st = tl.scrollTrigger;
-    scrollTo(st.start + (st.end - st.start) * CHAPTER_AT[e.currentTarget.dataset.go]);
-  };
+  const goTo = (e) => scrollTo(st.start + (st.end - st.start) * CHAPTER_AT[e.currentTarget.dataset.go]);
   railButtons.forEach((b) => b.addEventListener("click", goTo));
   const progressBar = root.querySelector("[data-progress]");
   const cue = root.querySelector("[data-cue]");
@@ -855,31 +854,48 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
   // Render only while the section is on (or about to come on) screen.
   let onScreen = false;
-  const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }, { rootMargin: "200px 0px" });
+  const io = new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; }, { rootMargin: "200px 0px" });
   io.observe(root);
 
-  let clock = performance.now(), firstFrame = true;
+  // Scroll smoothing: one critically damped spring on the timeline's progress.
+  // Lenis alone moves in a burst at each wheel notch, and the camera used to be
+  // eased again on its own, so it trailed the parts and the copy by up to a
+  // third of a move. One spring under everything keeps them in step and the
+  // motion even: ~0.2 s behind Lenis, settled ~0.8 s after the wheel stops.
+  const SPRING = 10;
+  let clock = performance.now(), firstFrame = true, prog = 0, vel = 0, jump = true;
   function frame() {
     const now = performance.now();
-    if (!onScreen) { clock = now; return; }
+    if (!onScreen) { clock = now; jump = true; return; }
     const dt = Math.min(0.05, (now - clock) / 1000);
     clock = now;
 
-    // camera: scrubbed by scroll, eased again here so it never jerks
-    const k = 1 - Math.exp(-dt * 5);
-    for (const prop of ["az", "el", "dist", "tx", "ty", "tz", "ox", "oy", "fit", "paz"]) cur[prop] += (state[prop] - cur[prop]) * k;
-    let { az, el, dist } = cur;
+    const goal = st.progress;
+    if (jump || reduceMotion) { prog = goal; vel = 0; jump = false; } // in place as it comes on screen
+    else {
+      const y = prog - goal, k = Math.exp(-SPRING * dt), j = (vel + SPRING * y) * dt;
+      prog = goal + (y + j) * k;
+      vel = (vel - SPRING * j) * k;
+    }
+    const p = clamp01(prog);
+    tl.progress(p);
+
+    // camera
+    let { az, el, dist } = state;
     if (portrait) {
       // A long horizontal object on a tall screen: look more along its axis and
-      // step back, less so for the close-up.
-      az += Math.sign(az || 1) * cur.paz;
-      dist *= 1 + (Math.min(2.2, 0.78 / camera.aspect) - 1) * cur.fit;
+      // step back, less so for the close-up. paz carries its own sign and is
+      // tweened with az: taking the sign from az swung the camera ~40 degrees
+      // in one frame each time it passed the front view.
+      az += state.paz;
+      dist *= 1 + (Math.min(2.2, 0.78 / camera.aspect) - 1) * state.fit;
     }
     const ce = Math.cos(el);
-    camera.position.set(cur.tx + dist * ce * Math.sin(az), cur.ty + dist * Math.sin(el), cur.tz + dist * ce * Math.cos(az));
-    camera.lookAt(cur.tx, cur.ty, cur.tz);
-    if (portrait) camera.setViewOffset(W, H, 0, cur.oy * H, W, H);
-    else camera.setViewOffset(W, H, -cur.ox * W, 0, W, H);
+    camera.position.set(state.tx + dist * ce * Math.sin(az), state.ty + dist * Math.sin(el), state.tz + dist * ce * Math.cos(az));
+    camera.lookAt(state.tx, state.ty, state.tz);
+    camera.updateMatrixWorld(); // lookAt leaves it on last frame's rotation; the labels project with it
+    if (portrait) camera.setViewOffset(W, H, 0, state.oy * H, W, H);
+    else camera.setViewOffset(W, H, -state.ox * W, 0, W, H);
 
     // model
     const e = state.explode;
@@ -890,7 +906,9 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     model.rotation.y = spin;
 
     // cutaway sweep and its light
-    const s = -3.7 + 7.2 * state.cut;
+    // Parked left of the left channel, which moves out with explode/chan
+    // (always 0 while cutting): at a fixed -3.7 it sliced the channel in half.
+    const s = -3.7 + 7.2 * state.cut + gChannel.position.x;
     cutX.constant = -s;
     const glow = clamp01(Math.min(state.cut, 1 - state.cut) * 14);
     scan.visible = glow > 0.01;
@@ -919,7 +937,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
       tmp.copy(l.v).applyMatrix4(l.obj.matrixWorld).project(camera);
       const x = ((tmp.x + 1) / 2) * W, y = ((1 - tmp.y) / 2) * H;
       l.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      if (portrait) l.el.classList.toggle("flip", x > W / 2);
+      l.el.classList.toggle("flip", portrait ? x > W / 2 : !!l.flip); // back to its side after a resize
       if (Math.abs(a - l.last) > 0.004) {
         l.el.style.opacity = 1;
         l.el.style.setProperty("--a", a.toFixed(3));
@@ -928,7 +946,6 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     }
 
     // chrome
-    const p = tl.scrollTrigger ? tl.scrollTrigger.progress : 0;
     railButtons.forEach((b, i) => b.classList.toggle("on", p >= CHAPTER_SPAN[i][0] && p < CHAPTER_SPAN[i][1]));
     rail.classList.toggle("away", p < 0.06);
     progressBar.style.transform = `scaleX(${p.toFixed(4)})`;
@@ -1020,10 +1037,11 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   for (const o of parts) o.visible = true;
   scan.visible = false;
   removeEventListener("scroll", onScroll);
+  gsap.ticker.remove(follow);
   gsap.ticker.add(frame);
 
   // For local screenshot and frame-time checks.
-  if (import.meta.env.DEV) window.__hx = { tl, state, cur, camera, snap: () => Object.assign(cur, state) };
+  if (import.meta.env.DEV) window.__hx = { tl, state, camera, snap: () => { jump = true; } };
 
   return {
     setLabels: paintLabels,
@@ -1032,7 +1050,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
       io.disconnect();
       window.removeEventListener("resize", resize);
       railButtons.forEach((b) => b.removeEventListener("click", goTo));
-      tl.scrollTrigger?.kill();
+      st.kill();
       tl.kill();
       scene.traverse((o) => {
         o.geometry?.dispose();
