@@ -51,7 +51,18 @@ const Lottie = forwardRef<LottieHandle, Props>(function Lottie(
     anim.addEventListener("complete", () => callbacks.current.onComplete?.());
     anim.addEventListener("data_failed", () => callbacks.current.onError?.());
     anim.addEventListener("error", () => callbacks.current.onError?.());
+    // A playing loop scrolled out of view kept rewriting its SVG every frame:
+    // main-thread time taken from whatever is on screen (the 3D section), and a
+    // stream of DOM mutations for an open DevTools to process. It pauses while
+    // off screen and carries on when it comes back.
+    let hidden = false;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting && !anim.isPaused) { hidden = true; anim.pause(); }
+      else if (e.isIntersecting && hidden) { hidden = false; anim.play(); }
+    });
+    io.observe(boxRef.current!);
     return () => {
+      io.disconnect();
       anim.destroy();
       animRef.current = null;
     };

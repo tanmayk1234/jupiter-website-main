@@ -4,6 +4,7 @@
 // faces +z. Every DOM lookup is scoped to `root`; the site's LenisProvider owns
 // smooth scrolling and keeps ScrollTrigger in step with it.
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -242,12 +243,11 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     return mesh(cylX(r, x1 - x0, (x0 + x1) / 2, false, seg), mat);
   }
   // Hex nuts with a stub of stud, on a bolt circle. faces: [[x, dir]] where
-  // dir points away from the face the nut sits on.
+  // dir points away from the face the nut sits on. One geometry each for every
+  // ring, so flatten() can pool a group's rings into one instanced mesh.
+  const nutGeo = new THREE.CylinderGeometry(0.031, 0.031, 0.034, 6).applyMatrix4(AX);
+  const studGeo = new THREE.CylinderGeometry(0.0155, 0.0155, 0.07, 12).applyMatrix4(AX);
   function nutRing(faces, radius, count, phase = 0) {
-    const nutGeo = new THREE.CylinderGeometry(0.031, 0.031, 0.034, 6);
-    nutGeo.applyMatrix4(AX);
-    const studGeo = new THREE.CylinderGeometry(0.0155, 0.0155, 0.07, 12);
-    studGeo.applyMatrix4(AX);
     const n = faces.length * count;
     const nuts = new THREE.InstancedMesh(nutGeo, mats.bolt, n);
     const studs = new THREE.InstancedMesh(studGeo, mats.stud, n);
@@ -498,6 +498,38 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
       bp.position.set(x, GROUND + 0.0125, 0);
       gBase.add(sd, bp);
     }
+  }
+
+  // Each group moves as one piece, so its meshes can be one mesh per material
+  // and its bolt rings one instanced mesh per material: ~100 draws a pass
+  // (drawn twice, shadow map and screen) down to ~20. Draw calls were most of
+  // the per-frame CPU time, and frames dropped wherever the CPU was slower than
+  // a desktop's: phones, and DevTools' phone mode. Geometries stay unwelded, so
+  // edges stay crisp. Labels hang off the groups, which are unchanged.
+  function flatten(group) {
+    group.updateMatrixWorld(true);
+    const inv = group.matrixWorld.clone().invert(), rel = new THREE.Matrix4(), m = new THREE.Matrix4();
+    const sets = new Map();
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      rel.multiplyMatrices(inv, o.matrixWorld);
+      const key = [o.isInstancedMesh && o.geometry.uuid, o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder].join();
+      if (!sets.has(key)) sets.set(key, { o, geos: [], mats: [] });
+      const s = sets.get(key);
+      if (!o.isInstancedMesh) s.geos.push((o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(rel));
+      else for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); s.mats.push(m.clone().premultiply(rel)); }
+    });
+    group.clear();
+    for (const { o, geos, mats } of sets.values()) {
+      const out = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, o.material, mats.length) : new THREE.Mesh(mergeGeometries(geos), o.material);
+      mats.forEach((mt, i) => out.setMatrixAt(i, mt));
+      Object.assign(out, { castShadow: o.castShadow, receiveShadow: o.receiveShadow, renderOrder: o.renderOrder });
+      group.add(out);
+    }
+  }
+  for (const g of [gShell, gChannel, gChannelR, gBundle, gBase]) {
+    flatten(g);
+    await breathe();
   }
 
   await breathe();
