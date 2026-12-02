@@ -30,7 +30,7 @@ src/components/sections/        IntroLoader, Hero, PainPoints, Cases, Services,
                                 SustainabilityPage, PlaceholderPage
 src/components/layout/          Navbar, Footer
 src/components/providers/       LanguageContext (en/gu/te), LenisProvider
-src/components/ui/              GridLine, icons, Lottie, SplitText, CustomCursor
+src/components/ui/              GridLine, icons, Lottie, SplitText
 public/assets/lottie/           intro + hero orbit animations (lottie JSON)
 public/frames/, frames-mobile/  132 WebP frames scrubbed onto a canvas in Services
 public/fonts/                   self-hosted Switzer (as served by Fontshare's CDN;

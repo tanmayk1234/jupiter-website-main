@@ -5,39 +5,29 @@ import SplitType from "split-type";
 export default function SplitText({
   text,
   className,
-  delay = 0,
+  delay,
   startTrigger,
-  types = "words",
   as: Tag = "div",
 }: {
   text: React.ReactNode;
   className?: string;
-  delay?: number;
-  startTrigger?: boolean;
-  types?: string;
+  delay: number;
+  startTrigger: boolean;
   as?: "div" | "h1";
   key?: React.Key;
 }) {
   const textRef = useRef<HTMLHeadingElement & HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (!textRef.current || !startTrigger) return;
+    if (!startTrigger) return;
 
-    // Split text into words (and optionally lines) before it is painted.
+    // Split text into words before it is painted.
     // Spans, not SplitType's default divs: a div is not allowed inside an h1.
-    const split = new SplitType(textRef.current, { types: types as any, tagName: "span" });
-
-    // SplitType sets inline styles on .word elements that can override CSS line-height.
-    // Force tight line-height directly so headline lines stack closely.
-    split.words?.forEach(w => { w.style.lineHeight = '0.92'; });
-
-    // Hide all words initially so they don't flash
-    gsap.set(split.words, { opacity: 0 });
+    const split = new SplitType(textRef.current, { types: "words", tagName: "span" });
 
     gsap.fromTo(split.words,
-      { y: 30, opacity: 0 },
+      { opacity: 0 },
       {
-        y: 0,
         opacity: 1,
         stagger: 0.05,
         duration: 0.8,
@@ -49,14 +39,15 @@ export default function SplitText({
     return () => {
       split.revert();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Not delay: Hero changes it 3.8s after startTrigger, and re-running this
+    // would split the headline again and replay its fade.
   }, [startTrigger]);
 
   return (
     <Tag
       ref={textRef}
       className={className}
-      style={{ opacity: typeof startTrigger !== 'undefined' && !startTrigger ? 0 : 1 }}
+      style={{ opacity: startTrigger ? 1 : 0 }}
     >
       {text}
     </Tag>

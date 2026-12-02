@@ -17,7 +17,7 @@ export default function AboutPage({ onViewChange }: { onViewChange?: (view: View
   }, []);
 
   return (
-    <div ref={pageRef} className="bg-[#F5F5F0] text-black min-h-screen pt-32 pb-24 px-6 md:px-[max(1.5rem,min(5vw,4rem))] font-display">
+    <div ref={pageRef} className="bg-[#F5F5F0] text-black pt-32 pb-24 px-6 md:px-[max(1.5rem,min(5vw,4rem))]">
       {/* Global vertical border line on desktop to match the theme */}
       <GridLine />
 
@@ -27,7 +27,7 @@ export default function AboutPage({ onViewChange }: { onViewChange?: (view: View
         <div className="mb-20 max-w-[800px]">
           <h1 className="font-medium text-[clamp(2.5rem,5.5vw,6rem)] leading-[0.98] tracking-[-0.04em] mb-8">
             {t("about_hero_title_main")}
-            <em className="font-accent font-normal tracking-normal italic">{t("about_hero_title_italic")}</em>
+            <em className="font-accent font-normal tracking-normal">{t("about_hero_title_italic")}</em>
           </h1>
           <p className="text-black/60 text-[clamp(15px,1.2vw,18px)] leading-[1.6] max-w-[65ch]">
             {t("about_hero_sub")}
@@ -67,7 +67,7 @@ export default function AboutPage({ onViewChange }: { onViewChange?: (view: View
         {/* Brand Showcase Block */}
         <div className="bg-black text-white rounded-3xl p-8 md:p-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative overflow-hidden">
           {/* Subtle glow background */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-white/5 rounded-full filter blur-[100px] pointer-events-none" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-white/5 rounded-full blur-[100px] pointer-events-none" />
           
           <div className="relative z-10 max-w-[500px]">
             <h3 className="font-semibold text-2xl md:text-3xl mb-4 tracking-tight">{t("about_cta_title")}</h3>
@@ -78,7 +78,7 @@ export default function AboutPage({ onViewChange }: { onViewChange?: (view: View
           
           <button 
             onClick={() => { onViewChange?.("order"); window.scrollTo(0, 0); }}
-            className="relative z-10 bg-white hover:bg-neutral-200 text-black font-semibold text-[14px] px-6 py-3.5 rounded-full transition-colors duration-300"
+            className="relative z-10 shrink-0 bg-white hover:bg-neutral-200 text-black font-semibold text-[14px] px-6 py-3.5 rounded-full transition-colors duration-300"
           >
             {t("about_cta_btn")}
           </button>

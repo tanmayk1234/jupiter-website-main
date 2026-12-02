@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-src https://maps.google.com https://www.google.com;" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-src https://maps.google.com https://www.google.com;" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Title and description sized to what Google shows (~60 / ~155 chars);
          wording from docs/seo/SITE-STRUCTURE.md. -->
@@ -77,8 +77,8 @@
 
     <!-- The stylesheet paints the cream body before the bundle has mounted the
          intro, so a phone opens on a flash of cream. :empty stops matching the
-         moment React renders into #root. Below md only: on desktop the intro
-         overlay is see-through by design and this would fight it. -->
+         moment React renders into #root. Below md only: desktop keeps the cream
+         pre-mount frame it has always had. -->
     <style>@media (max-width: 767px) { #root:empty { position: fixed; inset: 0; background: #000; } }</style>
   </head>
   <body>

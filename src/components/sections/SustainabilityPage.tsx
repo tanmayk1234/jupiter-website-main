@@ -89,13 +89,13 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
           scrollTrigger: { trigger: envRef.current, start: "top 75%" },
         }
       );
-    }, pageRef);
+    });
 
     return () => ctx.revert();
   }, []);
 
   return (
-    <div ref={pageRef} className="bg-[#F5F5F0] text-black min-h-screen font-display">
+    <div ref={pageRef} className="bg-[#F5F5F0] text-black min-h-screen">
       {/* Global vertical border */}
       <GridLine className="fixed bg-black" />
 
@@ -107,7 +107,7 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
           </span>
           <h1 className="hero-reveal font-medium text-[clamp(2.8rem,6vw,6.5rem)] leading-[0.95] tracking-[-0.04em] mb-8 max-w-[900px]">
             {t("sust_hero_title_1")}{" "}
-            <em className="font-accent font-normal tracking-normal italic">{t("sust_hero_title_italic")}</em>{" "}
+            <em className="font-accent font-normal tracking-normal">{t("sust_hero_title_italic")}</em>{" "}
             {/* The space above is load-bearing on mobile, where this br is
                 display:none — JSX drops the newline between elements, so without
                 it the headline read "greenerindustrial future". On desktop the
@@ -120,9 +120,9 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
           </p>
           <button 
             onClick={() => { onViewChange?.("order"); window.scrollTo(0, 0); }}
-            className="group hero-reveal inline-flex items-center gap-3 bg-black text-white rounded-full font-display font-medium text-[15px] pr-5 pl-1.5 py-1.5 transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-800"
+            className="group hero-reveal inline-flex items-center gap-3 bg-black text-white rounded-full font-medium text-[15px] pr-5 pl-1.5 py-1.5 transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-800"
           >
-            <span className="flex items-center justify-center w-8 h-8 rounded-full bg-accent text-white transition-all duration-500 ease-out group-hover:scale-110">
+            <span className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full bg-accent text-white transition-all duration-500 ease-out group-hover:scale-110">
               <PlusIcon />
             </span>
             {t("sust_hero_btn")}
@@ -155,7 +155,7 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
       <section className="py-20 md:py-28 px-6 md:px-[max(1.5rem,min(5vw,4rem))]">
         <div className="max-w-[1100px] mx-auto md:pl-16">
           <h2 className="font-medium text-[clamp(2rem,3.5vw,3.5rem)] leading-[1.05] tracking-[-0.03em] mb-4">
-            {t("sust_green_init_title")} <em className="font-accent font-normal tracking-normal italic">{t("sust_green_init_italic")}</em> {t("sust_green_init_title_2")}
+            {t("sust_green_init_title")} <em className="font-accent font-normal tracking-normal">{t("sust_green_init_italic")}</em> {t("sust_green_init_title_2")}
           </h2>
           <p className="text-black/60 text-[15px] mb-12 max-w-[50ch]">
             {t("sust_green_init_desc")}
@@ -209,7 +209,7 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
           <div className="flex-1">
             <h2 className="font-medium text-[clamp(2rem,3.5vw,3.5rem)] leading-[1.05] tracking-[-0.02em] mb-8">
               {t("sust_env_title_1")}{" "}
-              <em className="font-accent font-normal tracking-normal italic">{t("sust_env_title_italic")}</em>
+              <em className="font-accent font-normal tracking-normal">{t("sust_env_title_italic")}</em>
               <br />{t("sust_env_title_2")}
             </h2>
             <ul className="flex flex-col gap-4">
@@ -225,14 +225,12 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
       </section>
 
       {/* ═══ CTA BANNER ═══ */}
-      <section className="relative bg-[#F5F5F0] pb-20">
-        {/* Vertical separator line matching the page theme */}
-        <GridLine className="absolute bg-black" />
+      <section className="pb-20">
 
         <div className="md:ml-[max(1.5rem,min(5vw,4rem))] px-6 md:px-16 relative z-10">
           <div className="max-w-[1100px] mx-auto bg-black text-white rounded-3xl p-8 md:p-14 flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative overflow-hidden">
             {/* Glow */}
-            <div className="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-white/5 rounded-full filter blur-[120px] pointer-events-none" />
+            <div className="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-white/5 rounded-full blur-[120px] pointer-events-none" />
 
             <div className="relative z-10 max-w-[520px]">
               <h3 className="font-semibold text-2xl md:text-3xl mb-3 tracking-tight">
@@ -245,9 +243,9 @@ export default function SustainabilityPage({ onViewChange }: { onViewChange?: (v
 
             <button 
               onClick={() => { onViewChange?.("order"); window.scrollTo(0, 0); }}
-              className="group relative z-10 inline-flex items-center gap-3 bg-white text-black rounded-full font-display font-medium text-[15px] pr-5 pl-1.5 py-1.5 transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-200 shrink-0"
+              className="group relative z-10 inline-flex items-center gap-3 bg-white text-black rounded-full font-medium text-[15px] pr-5 pl-1.5 py-1.5 transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-200 shrink-0"
             >
-              <span className="flex items-center justify-center w-8 h-8 rounded-full bg-accent text-white transition-all duration-500 ease-out group-hover:scale-110">
+              <span className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full bg-accent text-white transition-all duration-500 ease-out group-hover:scale-110">
                 <PlusIcon className="text-white transition-transform duration-500 ease-out group-hover:rotate-180" />
               </span>
               {t("sust_cta_btn")}

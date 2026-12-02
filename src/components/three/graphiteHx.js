@@ -29,7 +29,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   // it is cut into slices. Between slices the page gets a frame, and while the
   // visitor is mid-scroll the next slice waits (at most 300 ms) for a pause.
   // Done in one go it froze the scroll twice, ~0.4 s each. The waiting has a
-  // 1 s budget for the whole build: with ~100 slices, someone scrolling
+  // 1 s budget for the whole build: with ~60 slices, someone scrolling
   // steadily down got here to a blank stage for 15-20 s.
   let lastScroll = 0, waitLeft = 1000;
   const onScroll = () => { lastScroll = performance.now(); };
@@ -48,8 +48,6 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
   // ---------------------------------------------------------------- renderer
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
@@ -120,7 +118,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   scene.add(rimWarm, rimCool);
 
   // ------------------------------------------------------------- textures
-  function canvasTexture(w, h, draw, repeat = [1, 1], color = false) {
+  function canvasTexture(w, h, draw, repeat = [1, 1]) {
     const c = document.createElement("canvas");
     c.width = w; c.height = h;
     draw(c.getContext("2d"), w, h);
@@ -128,29 +126,17 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(...repeat);
     t.anisotropy = maxAniso;
-    if (color) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
   // Brushed finish: a roughness map that varies across the grain only.
-  const brushedCanvas = (() => {
-    const c = document.createElement("canvas");
-    c.width = 1024; c.height = 4;
-    const g = c.getContext("2d");
+  const brushed = canvasTexture(1024, 4, (g) => {
     let v = 90;
     for (let x = 0; x < 1024; x++) {
       v = Math.min(118, Math.max(62, v + (rand() - 0.5) * 22));
       g.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`;
       g.fillRect(x, 0, 1, 4);
     }
-    return c;
-  })();
-  const brushed = (rx, ry = 1) => {
-    const t = new THREE.CanvasTexture(brushedCanvas);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(rx, ry);
-    t.anisotropy = maxAniso;
-    return t;
-  };
+  }, [4, 1]);
   await breathe();
   // Graphite grain: fine speckle, used for both roughness and bump.
   const grainCanvas = document.createElement("canvas");
@@ -184,19 +170,20 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
   await breathe();
   // ------------------------------------------------------------ materials
+  const graphiteGrain = grain(5, 5), tubeGrain = grain(1, 26);
   const mats = {
-    steel: new THREE.MeshPhysicalMaterial({ color: "#cdd1d6", metalness: 1, roughness: 1, roughnessMap: brushed(4) }),
+    steel: new THREE.MeshPhysicalMaterial({ color: "#cdd1d6", metalness: 1, roughnessMap: brushed }),
     steelInner: new THREE.MeshStandardMaterial({ color: "#9a9ea4", metalness: 1, roughness: 0.42, side: THREE.BackSide }),
     bolt: new THREE.MeshStandardMaterial({ color: "#8f959c", metalness: 1, roughness: 0.3, flatShading: true }),
     stud: new THREE.MeshStandardMaterial({ color: "#a3a8ae", metalness: 1, roughness: 0.28 }),
     paint: new THREE.MeshStandardMaterial({ color: "#41464c", metalness: 0.5, roughness: 0.42 }),
     graphite: new THREE.MeshPhysicalMaterial({
       color: "#3a3c40", metalness: 0.5, roughness: 0.78,
-      roughnessMap: grain(5, 5), bumpMap: grain(5, 5), bumpScale: 0.5,
+      roughnessMap: graphiteGrain, bumpMap: graphiteGrain, bumpScale: 0.5,
     }),
     tube: new THREE.MeshPhysicalMaterial({
       color: "#3a3c40", metalness: 0.5, roughness: 0.74,
-      roughnessMap: grain(1, 26), bumpMap: grain(1, 26), bumpScale: 0.4,
+      roughnessMap: tubeGrain, bumpMap: tubeGrain, bumpScale: 0.4,
       transparent: true,
     }),
     tubeInner: new THREE.MeshStandardMaterial({ color: "#121214", roughness: 0.9, side: THREE.BackSide, transparent: true }),
@@ -213,13 +200,13 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
   // --------------------------------------------------------- geometry kit
   const AX = new THREE.Matrix4().makeRotationZ(-Math.PI / 2); // y axis -> x axis
-  function mesh(geo, mat, cast = true, receive = true) {
+  function mesh(geo, mat, cast = true) {
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = cast;
-    m.receiveShadow = receive;
+    m.receiveShadow = true;
     return m;
   }
-  function cylX(r, len, x, open, seg = 96) {
+  function cylX(r, len, x, open, seg) {
     const g = new THREE.CylinderGeometry(r, r, len, seg, 1, open);
     g.applyMatrix4(AX);
     g.translate(x, 0, 0);
@@ -227,20 +214,20 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   }
   // A thick-walled ring along x from x0 to x1: outer and inner skins plus the
   // two end faces, each a separate mesh so the edges stay crisp.
-  function hollow(rIn, rOut, x0, x1, outer = mats.steel, inner = mats.steelInner, seg = 96) {
+  function hollow(rIn, rOut, x0, x1, seg = 96) {
     const g = new THREE.Group(), len = x1 - x0, cx = (x0 + x1) / 2;
-    g.add(mesh(cylX(rOut, len, cx, true, seg), outer));
-    g.add(mesh(cylX(rIn, len, cx, true, seg), inner));
+    g.add(mesh(cylX(rOut, len, cx, true, seg), mats.steel));
+    g.add(mesh(cylX(rIn, len, cx, true, seg), mats.steelInner));
     for (const [x, dir] of [[x0, -1], [x1, 1]]) {
-      const ring = new THREE.RingGeometry(rIn, rOut, seg, 1);
+      const ring = new THREE.RingGeometry(rIn, rOut, seg);
       ring.rotateY(dir * Math.PI / 2);
       ring.translate(x, 0, 0);
-      g.add(mesh(ring, outer));
+      g.add(mesh(ring, mats.steel));
     }
     return g;
   }
-  function disc(r, x0, x1, mat = mats.steel, seg = 96) {
-    return mesh(cylX(r, x1 - x0, (x0 + x1) / 2, false, seg), mat);
+  function disc(r, x0, x1) {
+    return mesh(cylX(r, x1 - x0, (x0 + x1) / 2, false, 96), mats.steel);
   }
   // Hex nuts with a stub of stud, on a bolt circle. faces: [[x, dir]] where
   // dir points away from the face the nut sits on. One geometry each for every
@@ -305,8 +292,8 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   function nozzle(x, dir, parent) {   // dir: "up" | "down" | "axial" (out of a right-hand cover)
     const g = new THREE.Group();
     const r = 0.11, len = 0.34, y0 = dir === "axial" ? 0 : Math.sqrt(R * R - r * r) - 0.012;
-    g.add(hollow(r - 0.013, r, y0, y0 + len, mats.steel, mats.steelInner, 48));
-    g.add(hollow(r - 0.013, 0.195, y0 + len - 0.045, y0 + len, mats.steel, mats.steelInner, 64));
+    g.add(hollow(r - 0.013, r, y0, y0 + len, 48));
+    g.add(hollow(r - 0.013, 0.195, y0 + len - 0.045, y0 + len, 64));
     g.add(...nutRing([[y0 + len - 0.045, -1]], 0.158, 8, Math.PI / 8));
     g.rotation.z = { up: Math.PI / 2, down: -Math.PI / 2, axial: 0 }[dir];
     g.position.x = x;
@@ -336,7 +323,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
   await breathe();
   // --- nameplate, bent to the shell
-  const plateMat = new THREE.MeshPhysicalMaterial({ metalness: 0.75, roughness: 0.38, color: "#ffffff" });
+  const plateMat = new THREE.MeshPhysicalMaterial({ metalness: 0.75, roughness: 0.38 });
   clipped(plateMat);
   {
     const w = 0.64, h = 0.27, rr = R + 0.004;
@@ -347,7 +334,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
       pos.setXYZ(i, pos.getX(i), Math.sin(a) * rr, Math.cos(a) * rr);
     }
     geo.computeVertexNormals();
-    const plate = mesh(geo, plateMat, false, true);
+    const plate = mesh(geo, plateMat, false);
     plate.position.x = 0.35;
     gShell.add(plate);
   }
@@ -398,7 +385,6 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = maxAniso;
     plateMat.map = t;
-    plateMat.needsUpdate = true;
   }
 
   await breathe();
@@ -431,7 +417,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   await breathe();
   const sheetGeo = tubeSheetGeo();
   gBundle.add(mesh(sheetGeo.clone().translate(-TS1, 0, 0), mats.graphite));
-  gBundle.add(mesh(sheetGeo.clone().translate(TS0, 0, 0), mats.graphite));
+  gBundle.add(mesh(sheetGeo.translate(TS0, 0, 0), mats.graphite));
 
   {
     const len = TS1 * 2;
@@ -475,7 +461,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   await breathe();
   const baffleBottom = baffleGeo(false);
   BAFFLES.forEach((x, i) => {
-    const b = mesh((i % 2 ? baffleTop : baffleBottom).clone(), mats.baffle);
+    const b = mesh(i % 2 ? baffleTop : baffleBottom, mats.baffle);
     b.position.x = x;
     gBundle.add(b);
   });
@@ -534,7 +520,6 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     await breathe();
   }
 
-  await breathe();
   // --- floor: shadow catcher, contact shadow, and the site's + marks
   const shadowMat = new THREE.ShadowMaterial({ opacity: 0.2 });
   const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), shadowMat);
@@ -596,20 +581,19 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   );
   const scanGlow = new THREE.Mesh(
     new THREE.TorusGeometry(R + 0.012, 0.035, 12, 160, Math.PI).applyMatrix4(toFront),
-    new THREE.MeshBasicMaterial({ color: HOT, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    new THREE.MeshBasicMaterial({ color: HOT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
   );
   const scanSheet = new THREE.Mesh(
     new THREE.CircleGeometry(0.95, 96, 0, Math.PI).applyMatrix4(toFront),
-    new THREE.MeshBasicMaterial({ color: HOT, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
+    new THREE.MeshBasicMaterial({ color: HOT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
   );
   scan.add(scanCore, scanGlow, scanSheet);
-  scan.visible = false;
   scene.add(scan);
 
   await breathe();
   // ----------------------------------------------------------------- flow
   function route(points, n = 900) {
-    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, "centripetal");
+    const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
     const arr = new Float32Array(n * 3);
     curve.getSpacedPoints(n - 1).forEach((p, i) => p.toArray(arr, i * 3));
     return { arr, n, len: curve.getLength() };
@@ -635,7 +619,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
       geo.setAttribute("color", new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
       this.points = new THREE.Points(geo, new THREE.PointsMaterial({
         size, map: dotSprite, vertexColors: true, transparent: true, depthWrite: false,
-        blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0,
+        blending: THREE.AdditiveBlending, toneMapped: false,
       }));
       this.points.frustumCulled = false;
       this.points.renderOrder = 3;
@@ -720,7 +704,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   const labelLayer = root.querySelector("[data-labels]");
   const labels = labelDefs.map((d) => {
     const el = document.createElement("div");
-    el.className = ["tag", d.flip && "flip", d.down && "down", d.tone].filter(Boolean).join(" ");
+    el.className = ["tag", d.down && "down", d.tone].filter(Boolean).join(" ");
     labelLayer.append(el);
     return { ...d, el, v: new THREE.Vector3(...d.p), last: -1 };
   });
@@ -737,8 +721,10 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   // ---------------------------------------------------------- scroll state
   // Everything the scroll controls lives here; the timeline sets it and the
   // render loop reads it.
+  // Portrait only: fit pulls the camera back, mb is how far the model reaches
+  // below its centre per unit of width, ci whose copy it must clear (see frame).
   const state = {
-    az: 0.62, el: 0.2, dist: 12.6, tx: 0.1, ty: 0.05, tz: 0, ox: 0.165, oy: 0.09, fit: 1, paz: 0.32,
+    az: 0.62, el: 0.2, dist: 12.6, tx: 0.1, ty: 0.05, tz: 0, ox: 0.165, oy: 0.09, fit: 1.4, paz: 0.32, mb: 0.244, ci: 0,
     explode: 0, chan: 0, cut: 0, dark: 0, flow: 0, xray: 0, l1: 0, l2: 0, l3: 0, idle: 1, count: 0,
   };
 
@@ -755,24 +741,24 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   chOut("hero", 4);
   at({ idle: 0 }, 6, 4);
   // 01 explode
-  at({ explode: 1, az: 0.5, el: 0.3, dist: 15.6, tx: 0.3, ty: 0.55, ox: 0.12, oy: 0.13, fit: 1.6 }, 7, 14);
+  at({ explode: 1, az: 0.5, el: 0.3, dist: 15.6, tx: 0.3, ty: 0.55, ox: 0.12, oy: 0.13, fit: 1.6, mb: 0.27, ci: 1 }, 7, 14);
   chIn("1", 11);
   at({ l1: 1 }, 18, 4);
   at({ l1: 0 }, 27, 3);
   chOut("1", 27);
   // 02 graphite close-up
-  at({ chan: 1, az: -0.88, el: 0.15, dist: 3.1, tx: -2.76, ty: 0.02, ox: 0.11, oy: 0.17, fit: 1.2, paz: -0.32 }, 28, 12);
+  at({ chan: 1, az: -0.88, el: 0.15, dist: 3.1, tx: -2.76, ty: 0.02, ox: 0.11, oy: 0.17, fit: 1.2, paz: -0.32, mb: 0.527, ci: 2 }, 28, 12);
   chIn("2", 33);
   at({ l2: 1 }, 37, 3);
   at({ l2: 0 }, 46, 3);
   chOut("2", 46);
   // back together, then cut open in the dark
-  at({ explode: 0, chan: 0, az: 0.3, el: 0.24, dist: 12.6, tx: 0, ty: 0, ox: 0.17, oy: 0.15, fit: 1, paz: 0.32 }, 47, 10);
+  at({ explode: 0, chan: 0, az: 0.3, el: 0.24, dist: 12.6, tx: 0, ty: 0, ox: 0.17, oy: 0.15, fit: 1, paz: 0.32, mb: 0.182, ci: 3 }, 47, 10);
   at({ dark: 1 }, 55, 6);
   at({ cut: 1 }, 57, 9);
   // 03 flow
   at({ xray: 1, flow: 1 }, 63, 6);
-  at({ az: 0.1, el: 0.36, dist: 14.2, tx: 0.2, ty: -0.05, ox: 0.17, fit: 1.4, paz: 0.38 }, 60, 10);
+  at({ az: 0.1, el: 0.36, dist: 14.2, tx: 0.2, ty: -0.05, fit: 1.4, paz: 0.38 }, 60, 10);
   chIn("3", 64);
   at({ l3: 1 }, 68, 3);
   at({ l3: 0 }, 79, 3);
@@ -781,7 +767,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   at({ cut: 0 }, 81, 7);
   at({ dark: 0 }, 83, 6);
   // 04 lifecycle, in once the fade is done (see theme())
-  at({ az: -0.5, el: 0.17, dist: 13.8, ty: 0.15, ox: 0.2, oy: 0.2, idle: 1, fit: 1, paz: -0.32 }, 82, 10);
+  at({ az: -0.5, el: 0.17, dist: 13.8, ty: 0.15, ox: 0.2, oy: 0.2, idle: 1, fit: 1.4, paz: -0.32, mb: 0.251, ci: 4 }, 82, 10);
   chIn("4", 89);
   at({ count: 1 }, 91, 7);
   tl.set({}, {}, 100);
@@ -803,6 +789,54 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
   // ---------------------------------------------------------------- frame
   let W = 0, H = 0, dpr = 0, portrait = false;
+
+  // Where the copy is, for the framing and the callouts: each chapter's top
+  // (portrait: the copy sits under the model), the copy column's right edge
+  // (landscape), and the lines of text a callout must not print over. Read on
+  // resize, and again when fonts load or the language changes reflow the text.
+  const chapters = [...root.querySelectorAll(".ch")];
+  const range = document.createRange();
+  let copyTops = [], colRight = 0, copyLines = {}, railTop = 0;
+  let dirty = true; // the next frame must draw even if the scroll hasn't moved (see frame)
+  function measure() {
+    dirty = true;
+    copyTops = chapters.map((c) => c.offsetTop);
+    railTop = getComputedStyle(rail).display === "none" ? H : rail.offsetTop;
+    colRight = (ch("1").offsetLeft + ch("1").offsetWidth) / W;
+    const stage = canvas.getBoundingClientRect();
+    for (const c of chapters) {
+      const lift = gsap.getProperty(c, "y"); // its fade-in/out offset, not its place
+      copyLines[c.dataset.ch] = [...c.querySelectorAll("p, h2, h3, .chips span, .legend span, .specs > div, .cta")].flatMap((n) => {
+        if (!/^(P|H2|H3)$/.test(n.tagName)) return [n.getBoundingClientRect()];
+        range.selectNodeContents(n);
+        // the glyphs, not the whole line box
+        return [...range.getClientRects()].filter((r) => r.width > 1).map((r) => ({ left: r.left, right: r.right, top: r.top + r.height * 0.2, bottom: r.bottom - r.height * 0.2 }));
+      }).map((r) => ({ l: r.left - stage.left, r: r.right - stage.left, t: r.top - stage.top - lift, b: r.bottom - stage.top - lift }));
+    }
+    for (const l of labels) {
+      const tx = l.el.querySelector(".tx"), pad = getComputedStyle(tx);
+      l.box = {
+        w: tx.offsetWidth, h: tx.offsetHeight, px: parseFloat(pad.paddingLeft), py: parseFloat(pad.paddingTop),
+        gap: l.el.classList.contains("flip") ? -tx.offsetLeft - tx.offsetWidth : tx.offsetLeft, // dot to text, sideways
+        vgap: l.down ? tx.offsetTop : -tx.offsetTop - tx.offsetHeight, // and up or down
+      };
+    }
+  }
+
+  // Landscape callouts keep their designed side unless their text would run
+  // off the stage (or into the chapter rail) there, and fade out (null) rather
+  // than print over a line of their chapter's copy: 4:3 and short screens, mostly.
+  function side(l, x, y) {
+    const b = l.box, lines = copyLines[l.group.slice(1)];
+    for (const flip of [!!l.flip, !l.flip]) {
+      const left = flip ? x - b.gap - b.w : x + b.gap, top = l.down ? y + b.vgap : y - b.vgap - b.h;
+      if (left < 2 || left + b.w > W - 2 || top < 2 || top + b.h > railTop - 6) continue;
+      const tl = left + b.px, tr = left + b.w - b.px, tt = top + b.py, tb = top + b.h - b.py;
+      return lines.some((r) => r.l < tr && r.r > tl && r.t < tb && r.b > tt) ? null : flip;
+    }
+    return null;
+  }
+
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight, d = Math.min(window.devicePixelRatio, 2);
     // Phones fire resize while the address bar slides, with the stage (100svh)
@@ -812,11 +846,14 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     renderer.setPixelRatio(d); // a phone-size window can have a different density
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
-    portrait = camera.aspect < 0.9;
+    portrait = matchMedia("(max-aspect-ratio: 9/10)").matches; // the copy layout's own test (index.css)
     camera.updateProjectionMatrix();
+    for (const l of labels) l.el.classList.toggle("flip", !!l.flip); // measure() reads the designed side
+    measure();
   }
   window.addEventListener("resize", resize);
   resize();
+  document.fonts.ready.then(measure);
 
   const bg = new THREE.Color(), ink = new THREE.Color();
   const rootStyle = root.style;
@@ -871,36 +908,58 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     clock = now;
 
     const goal = st.progress;
-    if (jump || reduceMotion) { prog = goal; vel = 0; jump = false; } // in place as it comes on screen
-    else {
+    if (jump || reduceMotion) { // in place as it comes on screen
+      if (jump || prog !== goal) dirty = true;
+      prog = goal; vel = 0; jump = false;
+    } else {
       const y = prog - goal, k = Math.exp(-SPRING * dt), j = (vel + SPRING * y) * dt;
       prog = goal + (y + j) * k;
       vel = (vel - SPRING * j) * k;
     }
+    // Settled, with nothing that moves on its own (no idle sway or flow, so
+    // chapters 01-03): the last frame still stands. Skip this one rather than
+    // draw the same picture 60 times a second while the visitor reads.
+    if (!dirty && Math.abs(prog - goal) < 1e-5 && Math.abs(vel) < 1e-4 && state.idle < 1e-3 && state.flow < 1e-3) return;
+    dirty = false;
     const p = clamp01(prog);
     tl.progress(p);
 
     // camera
-    let { az, el, dist } = state;
+    let { az, el, dist } = state, shift = state.ox;
     if (portrait) {
       // A long horizontal object on a tall screen: look more along its axis and
       // step back, less so for the close-up. paz carries its own sign and is
       // tweened with az: taking the sign from az swung the camera ~40 degrees
-      // in one frame each time it passed the front view.
+      // in one frame each time it passed the front view. At least 1.2x back, or
+      // near-square portrait screens cut the near channel head off.
       az += state.paz;
-      dist *= 1 + (Math.min(2.2, 0.78 / camera.aspect) - 1) * state.fit;
+      dist *= 1 + (Math.max(1.2, Math.min(2.2, 0.78 / camera.aspect)) - 1) * state.fit;
+    } else {
+      // Keep the model in the room right of the copy column. The framing was
+      // set at 1440x900, where the column ends at 37.4% of the width; where it
+      // takes more (4:3 screens, short landscapes), step back and move right.
+      dist *= Math.max(1, ((1.6 / camera.aspect) * 0.626) / (1 - colRight));
+      shift += Math.max(0, colRight - 0.374) / 2;
     }
     const ce = Math.cos(el);
     camera.position.set(state.tx + dist * ce * Math.sin(az), state.ty + dist * Math.sin(el), state.tz + dist * ce * Math.cos(az));
     camera.lookAt(state.tx, state.ty, state.tz);
     camera.updateMatrixWorld(); // lookAt leaves it on last frame's rotation; the labels project with it
-    if (portrait) camera.setViewOffset(W, H, 0, state.oy * H, W, H);
-    else camera.setViewOffset(W, H, -state.ox * W, 0, W, H);
+    if (portrait) {
+      // Short phones: the copy under the model reaches up into it, so shrink the
+      // view about its top centre until the model's bottom clears the top of the
+      // copy on screen. s is 1, the view untouched, wherever it already fits.
+      const i = Math.floor(state.ci), top = copyTops[i] + ((copyTops[i + 1] ?? copyTops[i]) - copyTops[i]) * (state.ci - i);
+      const s = Math.min(1, Math.max(0.3, (top - 16) / (H * (0.5 - state.oy) + state.mb * W)));
+      camera.setViewOffset(W * s, H * s, (-(1 - s) * W) / 2, s * state.oy * H, W, H);
+    } else camera.setViewOffset(W, H, -shift * W, 0, W, H);
 
     // model
     const e = state.explode;
     gShell.position.y = 1.65 * e + 1.8 * state.chan; // out of shot for the close-up
-    gChannel.position.x = -1.15 * e - 1.6 * state.chan;
+    // A wider screen sees further sideways: past 16:9 the channel travels
+    // further, or on 21:9-32:9 it crossed the copy on its way out of the close-up.
+    gChannel.position.x = -1.15 * e - 1.6 * state.chan * Math.max(1, (camera.aspect / 1.78) ** 2);
     gChannelR.position.x = 1.15 * e;
     const spin = reduceMotion ? 0 : Math.sin(now / 5200) * 0.07 * state.idle;
     model.rotation.y = spin;
@@ -929,15 +988,21 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
     scene.updateMatrixWorld();
     for (const l of labels) {
-      const a = portrait && l.phone === false ? 0 : state[l.group];
+      let a = portrait && l.phone === false ? 0 : state[l.group];
+      if (a >= 0.01) {
+        tmp.copy(l.v).applyMatrix4(l.obj.matrixWorld).project(camera);
+        const x = ((tmp.x + 1) / 2) * W, y = ((1 - tmp.y) / 2) * H;
+        const flip = portrait ? x > W / 2 : side(l, x, y);
+        if (flip === null) a = 0;
+        else {
+          l.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+          l.el.classList.toggle("flip", flip);
+        }
+      }
       if (a < 0.01) {
         if (l.last !== 0) { l.el.style.opacity = 0; l.last = 0; }
         continue;
       }
-      tmp.copy(l.v).applyMatrix4(l.obj.matrixWorld).project(camera);
-      const x = ((tmp.x + 1) / 2) * W, y = ((1 - tmp.y) / 2) * H;
-      l.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      l.el.classList.toggle("flip", portrait ? x > W / 2 : !!l.flip); // back to its side after a resize
       if (Math.abs(a - l.last) > 0.004) {
         l.el.style.opacity = 1;
         l.el.style.setProperty("--a", a.toFixed(3));
@@ -969,7 +1034,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   // half a second where the cutaway glow and the flow particles first appear.
   // On Windows (ANGLE/D3D11) a shader is only finalised on its first draw, so
   // each part is also drawn once, on its own, a slice at a time.
-  const textures = new Set([dotSprite]);
+  const textures = new Set();
   scene.traverse((o) => {
     for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture) textures.add(v);
   });
@@ -977,7 +1042,6 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     renderer.initTexture(t);
     await breathe();
   }
-  scan.visible = true;
   camera.position.set(0, 3, 16);
   camera.lookAt(0, 0, 0);
 
@@ -1035,7 +1099,6 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   }
   for (const m of [...twins.map((t) => t.material), probe.material, probe.geometry, target]) m.dispose();
   for (const o of parts) o.visible = true;
-  scan.visible = false;
   removeEventListener("scroll", onScroll);
   gsap.ticker.remove(follow);
   gsap.ticker.add(frame);
@@ -1044,7 +1107,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   if (import.meta.env.DEV) window.__hx = { tl, state, camera, snap: () => { jump = true; } };
 
   return {
-    setLabels: paintLabels,
+    setLabels: (text) => { paintLabels(text); measure(); }, // the copy has reflowed too
     destroy() {
       gsap.ticker.remove(frame);
       io.disconnect();

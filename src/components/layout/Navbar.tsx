@@ -28,11 +28,11 @@ function BrandMark({ onDark, height }: { onDark: boolean; height: number }) {
 }
 
 export default function Navbar({
-  isLoaded = true,
+  isLoaded,
   currentView,
   onViewChange
 }: { 
-  isLoaded?: boolean;
+  isLoaded: boolean;
   currentView: View;
   onViewChange: (view: View) => void;
 }) {
@@ -186,12 +186,13 @@ export default function Navbar({
     <>
       <nav
         ref={navRef}
-        className={`fixed top-0 left-0 right-0 z-[100] transition-colors duration-300 ease-in-out ${textColor} overflow-visible`}
+        className={`fixed top-0 left-0 right-0 z-[100] transition-colors duration-300 ease-in-out ${textColor}`}
         style={{ backgroundColor: bgColor }}
       >
-        {/* Horizontal bottom border — Left segment */}
+        {/* Horizontal bottom border — full width on phones */}
         <div className={`md:hidden absolute bottom-0 left-0 right-0 h-[1.5px] transition-colors duration-300 ${borderColor}`} />
 
+        {/* Horizontal bottom border — Left segment */}
         <div
           className={`hidden md:block absolute bottom-0 left-0 h-[1.5px] transition-colors duration-300 ${borderColor}`}
           style={{
@@ -239,8 +240,10 @@ export default function Navbar({
           />
 
           {/* Inner nav */}
-          <div className="flex-1 relative flex items-center px-6">
-            {/* Mobile brand. The gear mark below and the wordmark beside it are
+          {/* min-w-0: without it the brand's full width held this open and pushed
+              the burger off 280-320px screens instead of truncating the name. */}
+          <div className="flex-1 min-w-0 relative flex items-center px-6">
+            {/* Mobile brand. The mark and the wordmark beside it are
                 both hidden md:block, so the phone navbar carried no branding at
                 all — an empty bar with a burger in it. Tapping returns home,
                 which is what people expect of a masthead. */}
@@ -255,7 +258,7 @@ export default function Navbar({
               </span>
             </button>
 
-            {/* Jupiter wordmark — left side, offset right to clear the gear logo */}
+            {/* Jupiter wordmark — left side, offset right to clear the mark */}
             <span
               className="hidden md:block font-friz font-medium tracking-[0.12em] select-none relative z-20"
               style={{
@@ -272,7 +275,7 @@ export default function Navbar({
                 to 1440px in Telugu). From xl only; narrower screens get the
                 burger. */}
             <ul
-              className="hidden xl:flex mx-auto px-4 items-center font-display font-medium whitespace-nowrap z-50"
+              className="hidden xl:flex mx-auto px-4 items-center font-medium whitespace-nowrap z-50"
               style={{
                 gap: "clamp(12px, 1.5vw, 24px)",
                 fontSize: "clamp(13px, 1vw, 15px)"
@@ -284,7 +287,7 @@ export default function Navbar({
                     onClick={() => { handleItemClick(item.view); }}
                     // border-current, not a fixed black: over the dark sections the
                     // bar turns black and a black active link vanished into it.
-                    className={`relative hover:opacity-60 transition-opacity py-1 cursor-pointer ${
+                    className={`hover:opacity-60 transition-opacity py-1 cursor-pointer ${
                       currentView === item.view ? "font-semibold border-b border-current pb-0.5" : ""
                     }`}
                     aria-current={currentView === item.view ? "page" : undefined}
@@ -362,9 +365,9 @@ export default function Navbar({
 
               <button
                 onClick={() => { onViewChange("order"); window.scrollTo(0, 0); }}
-                className="group inline-flex items-center gap-2 bg-black text-white rounded-full font-display font-medium text-[13px] pl-1.5 pr-4 py-1 hover:bg-neutral-800 transition-colors duration-300"
+                className="group inline-flex items-center gap-2 bg-black text-white rounded-full font-medium text-[13px] pl-1.5 pr-4 py-1 hover:bg-neutral-800 transition-colors duration-300"
               >
-                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-accent transition-all duration-500 ease-out group-hover:scale-110">
+                <span className="flex shrink-0 items-center justify-center w-6 h-6 rounded-full bg-accent transition-all duration-500 ease-out group-hover:scale-110">
                   <PlusIcon size={10} className="text-white transition-transform duration-500 ease-out group-hover:rotate-180" />
                 </span>
                 {t("talk_to_us")}
@@ -398,7 +401,7 @@ export default function Navbar({
 
       {/* Mobile menu */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[99] bg-black text-white flex flex-col pt-20 px-6 pb-10 font-display overflow-y-auto">
+        <div data-lenis-prevent className="fixed inset-0 z-[99] bg-black text-white flex flex-col pt-20 px-6 pb-10 overflow-y-auto">
           {/* Mobile Language Switcher */}
           <div className="flex items-center justify-around max-md:justify-between border-b border-white/10 pb-4 mb-2">
             {(["en", "gu", "te"] as Language[]).map((lang) => (
@@ -416,7 +419,7 @@ export default function Navbar({
             ))}
           </div>
 
-          <ul className="flex flex-col gap-0 text-2xl font-medium">
+          <ul className="flex flex-col text-2xl font-medium">
             {navItems.map(item => (
               <li key={item.view}>
                 <button

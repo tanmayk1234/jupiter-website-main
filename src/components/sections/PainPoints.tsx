@@ -22,7 +22,6 @@ function CrossIcon() {
 
 export default function PainPoints({ onViewChange }: { onViewChange?: (view: View) => void }) {
   const { language, t } = useTranslation();
-  const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const localizedProblems = [
@@ -60,17 +59,17 @@ export default function PainPoints({ onViewChange }: { onViewChange?: (view: Vie
           }
         );
       });
-    }, sectionRef);
+    });
     return () => ctx.revert();
   }, []);
 
   return (
-    <section ref={sectionRef} className="relative py-[128px] max-md:py-16 px-6 md:px-[max(1.5rem,min(5vw,4rem))]" style={{ backgroundColor: "#F5F5F0" }}>
+    <section className="relative py-[128px] max-md:py-16 px-6 md:px-[calc(max(1.5rem,min(5vw,4rem))+2.5rem)]" style={{ backgroundColor: "#F5F5F0" }}>
       <GridLine />
 
       <div className="max-w-[1100px] mx-auto">
         {/* Headline */}
-        <h2 className="font-display font-medium text-[clamp(2rem,4.5vw,5rem)] leading-[1.05] tracking-[-0.03em] text-black max-w-[760px] mb-16">
+        <h2 className="font-medium text-[clamp(2rem,4.5vw,5rem)] leading-[1.05] tracking-[-0.03em] text-black max-w-[760px] mb-16">
           {language === "en" ? (
             <>
               Your processes are world&#8209;class. Your{" "}
@@ -99,10 +98,10 @@ export default function PainPoints({ onViewChange }: { onViewChange?: (view: Vie
               <span className="text-accent">
                 <CrossIcon />
               </span>
-              <h3 className="font-display font-semibold text-[1.05rem] leading-[1.3] text-black">
+              <h3 className="font-semibold text-[1.05rem] leading-[1.3] text-black">
                 {p.title}
               </h3>
-              <p className="font-display text-[14px] text-black/60 leading-[1.6]">
+              <p className="text-[14px] text-black/60 leading-[1.6]">
                 {p.body}
               </p>
             </div>
@@ -128,14 +127,14 @@ export default function PainPoints({ onViewChange }: { onViewChange?: (view: Vie
             </div>
 
             <div className="relative z-10">
-              <h3 className="font-display font-semibold text-[1.1rem] text-white/90 mb-6 leading-[1.3] md:max-w-[20ch]">
+              <h3 className="font-semibold text-[1.1rem] text-white/90 mb-6 leading-[1.3] md:max-w-[20ch]">
                 {t("painpoints_cta_title")}
               </h3>
               <button 
                 onClick={() => { onViewChange?.("order"); window.scrollTo(0, 0); }}
-                className="group inline-flex items-center gap-3 bg-white text-black rounded-full font-display font-medium text-[15px] pr-5 pl-1.5 py-1.5 max-md:text-left transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-200"
+                className="group inline-flex items-center gap-3 bg-white text-black rounded-full font-medium text-[15px] pr-5 pl-1.5 py-1.5 max-md:text-left transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-200"
               >
-                <span className="flex items-center justify-center w-8 h-8 rounded-full bg-accent transition-all duration-500 ease-out group-hover:scale-110">
+                <span className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full bg-accent transition-all duration-500 ease-out group-hover:scale-110">
                   <PlusIcon className="text-white transition-transform duration-500 ease-out group-hover:rotate-180" />
                 </span>
                 {t("painpoints_cta_btn")}

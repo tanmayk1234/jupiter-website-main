@@ -6,12 +6,25 @@ import GridLine from "../ui/GridLine";
 import type { View } from "../../App";
 
 interface FooterProps {
-  onViewChange?: (view: View) => void;
+  onViewChange: (view: View) => void;
 }
 
 export default function Footer({ onViewChange }: FooterProps) {
   const { language, t } = useTranslation();
   const [activeModal, setActiveModal] = useState<"privacy" | "imprint" | "cookies" | null>(null);
+
+  // Google's map is ~1 MB of script plus tiles, drawn through a filter. With
+  // loading="lazy" Chrome started it about two screens early, while the visitor
+  // was still scrolling the section above, and frames dropped for up to 250 ms.
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [mapOn, setMapOn] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setMapOn(true); io.disconnect(); }
+    }, { threshold: 0.3 });
+    io.observe(mapRef.current!);
+    return () => io.disconnect();
+  }, []);
 
   // Footer stays mounted for the life of the page, so this has to key on the
   // modal rather than run on mount the way the product modal's own lock does.
@@ -131,7 +144,7 @@ export default function Footer({ onViewChange }: FooterProps) {
   };
 
   return (
-    <footer className="relative bg-[#020202] text-white overflow-hidden section-dark pt-0 pb-6 border-t border-white/20">
+    <footer className="relative bg-[#020202] text-white overflow-hidden section-dark pb-6 border-t border-white/20">
       {/* Global Vertical line */}
       <GridLine className="absolute bg-white" />
 
@@ -163,46 +176,45 @@ export default function Footer({ onViewChange }: FooterProps) {
          </div>
 
          {/* Content Wrapper */}
-         <div className="px-6 md:px-12 relative z-10 flex flex-col lg:flex-row justify-between gap-16 lg:gap-8 h-full">
+         <div className="px-6 md:px-12 relative z-10 max-w-[1800px] mx-auto flex flex-col lg:flex-row justify-between gap-16 lg:gap-8">
              {/* Left Side: brand, then the map filling the rest of the column so
                  its bottom lines up with the links row on the right */}
              <div className="w-full lg:w-[45%] relative flex flex-col gap-8 pt-2.5 md:pt-4 lg:pt-16">
                 {/* Small floating star */}
-                <div className="absolute top-1.5 md:top-2.5 lg:top-10 left-[50%] lg:left-[45%] text-white w-4 h-4 opacity-80 z-10">
+                <div className="absolute top-1.5 md:top-2.5 lg:top-10 left-[50%] lg:left-[45%] w-4 h-4 opacity-80 z-10">
                    <StarIcon className="w-full h-full" />
                 </div>
 
-                {/* Logo and text */}
+                {/* Company name and tagline */}
                 <div className="relative z-10 flex flex-col gap-2">
-                   <span className="font-display font-bold text-[28px] lg:text-[38px] tracking-[-0.02em] leading-[1.1] block text-white">
+                   <span className="font-bold text-[28px] lg:text-[38px] tracking-[-0.02em] leading-[1.1]">
                      {t("jupiter_title")}
                    </span>
-                   <p className="font-display text-[15px] lg:text-[17px] font-medium tracking-wide text-white/60 leading-relaxed max-w-[320px]">
+                   <p className="text-[15px] lg:text-[17px] font-medium tracking-wide text-white/60 leading-relaxed max-w-[320px]">
                      {t("footer_eng_excellence")}
                    </p>
                 </div>
 
                 {/* The business's own Google Maps listing, found by name: the
-                    street address alone geocodes to the wrong place. Lazy, so
-                    Google's ~1 MB only loads once someone scrolls this far.
+                    street address alone geocodes to the wrong place. Created
+                    once its card is on screen (mapOn).
                     ponytail: keyless query embed. Swap in the Business
                     Profile's "Share > Embed a map" src once the listing is claimed. */}
-                <div className="relative flex-1 min-h-[280px] md:min-h-[340px] rounded-2xl overflow-hidden border border-white/10 bg-[#111]">
-                   <iframe
+                <div ref={mapRef} className="relative flex-1 min-h-[280px] md:min-h-[340px] rounded-2xl overflow-hidden border border-white/10 bg-[#111]">
+                   {mapOn && <iframe
                      src="https://maps.google.com/maps?q=Jupiter%20Engineering%20Solutions%2C%20Vilholi%2C%20Nashik&z=15&output=embed"
                      title="Map: Jupiter Engineering Solutions, Vilholi, Nashik"
-                     loading="lazy"
                      referrerPolicy="no-referrer-when-downgrade"
                      className="absolute inset-0 w-full h-full border-0 [filter:grayscale(1)_invert(0.9)_contrast(0.9)]"
-                   />
+                   />}
                 </div>
              </div>
 
              {/* Right Side: Contact, Images, Links */}
-             <div className="w-full lg:w-[50%] flex flex-col justify-start gap-10 lg:gap-8 max-w-[600px] xl:max-w-[700px] z-10">
+             <div className="w-full lg:w-[50%] flex flex-col gap-10 lg:gap-8 max-w-[600px] xl:max-w-[700px] z-10">
             
             {/* The Big Container holding Images + Headline */}
-            <div className="rounded-2xl border border-white/10 p-6 md:p-8 flex flex-col w-full relative overflow-hidden bg-[#0A0A0A]/30 backdrop-blur-sm">
+            <div className="rounded-2xl border border-white/10 p-6 md:p-8 flex flex-col w-full overflow-hidden bg-[#0A0A0A]/30">
                 
                 {/* Image Cards Row */}
                 <div className="flex gap-4 md:gap-6 mb-8">
@@ -211,45 +223,41 @@ export default function Footer({ onViewChange }: FooterProps) {
                       href="https://www.linkedin.com/in/ravindra-mundada-91044323/"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="relative rounded-[12px] overflow-hidden border border-white/10 flex-1 min-w-0 h-[220px] md:flex-none md:w-[180px] md:h-[260px] bg-[#111] flex flex-col justify-end cursor-pointer group/card hover:border-white/30 transition-all duration-300"
+                      className="relative rounded-[12px] overflow-hidden border border-white/10 flex-1 min-w-0 h-[220px] md:flex-none md:w-[180px] md:h-[260px] bg-[#111] group/card hover:border-white/30 transition-all duration-300"
                     >
-                       <div className="absolute inset-0 bg-[#111] flex items-center justify-center overflow-hidden">
-                         <img
-                           src="/assets/images/team/ravindra.webp"
-                           alt="Ravindra Mundada"
-                           loading="lazy"
-                           decoding="async"
-                           className="w-full h-full object-cover object-[center_20%] group-hover/card:scale-105 transition-transform duration-500"
-                         />
-                       </div>
+                       <img
+                         src="/assets/images/team/ravindra.webp"
+                         alt="Ravindra Mundada"
+                         loading="lazy"
+                         decoding="async"
+                         className="absolute inset-0 w-full h-full object-cover object-[center_20%] group-hover/card:scale-105 transition-transform duration-500"
+                       />
                        <div className="absolute bottom-0 left-0 right-0 bg-[#1A1A1A] p-3 md:p-4 border-t border-white/10 z-10">
-                         <p className="font-display font-medium text-white text-[13px] md:text-[14px] leading-tight group-hover/card:text-[#0077b5] transition-colors">Ravindra Mundada</p>
-                         <p className="font-display text-white/50 text-[11px] md:text-[12px] leading-tight mt-1">{t("footer_ravindra_title")}</p>
-                         <p className="font-display text-white/60 text-[10px] md:text-[11px] leading-tight mt-0.5">{t("jupiter_title")}</p>
+                         <p className="font-medium text-white text-[13px] md:text-[14px] leading-tight group-hover/card:text-[#0077b5] transition-colors">Ravindra Mundada</p>
+                         <p className="text-white/50 text-[11px] md:text-[12px] leading-tight mt-1">{t("footer_ravindra_title")}</p>
+                         <p className="text-white/60 text-[10px] md:text-[11px] leading-tight mt-0.5">{t("jupiter_title")}</p>
                        </div>
                     </a>
                     
                     {/* Viraj Card (Staggered slightly down) */}
-                    <div className="relative mt-12 rounded-[12px] overflow-hidden border border-white/10 flex-1 min-w-0 h-[220px] md:flex-none md:w-[180px] md:h-[260px] bg-[#111] flex flex-col justify-end group/card hover:border-white/30 transition-all duration-300">
-                       <div className="absolute inset-0 bg-[#111] flex items-center justify-center overflow-hidden">
-                         <img
-                           src="/assets/images/team/viraj.webp"
-                           alt="Viraj Mundada"
-                           loading="lazy"
-                           decoding="async"
-                           className="w-full h-full object-cover object-[center_20%] group-hover/card:scale-105 transition-transform duration-500"
-                         />
-                       </div>
+                    <div className="relative mt-12 rounded-[12px] overflow-hidden border border-white/10 flex-1 min-w-0 h-[220px] md:flex-none md:w-[180px] md:h-[260px] bg-[#111] group/card hover:border-white/30 transition-all duration-300">
+                       <img
+                         src="/assets/images/team/viraj.webp"
+                         alt="Viraj Mundada"
+                         loading="lazy"
+                         decoding="async"
+                         className="absolute inset-0 w-full h-full object-cover object-[center_20%] group-hover/card:scale-105 transition-transform duration-500"
+                       />
                        <div className="absolute bottom-0 left-0 right-0 bg-[#1A1A1A] p-3 md:p-4 border-t border-white/10 z-10">
-                         <p className="font-display font-medium text-white text-[13px] md:text-[14px] leading-tight">Viraj Mundada</p>
-                         <p className="font-display text-white/50 text-[11px] md:text-[12px] leading-tight mt-1">{t("footer_viraj_title")}</p>
-                         <p className="font-display text-white/60 text-[10px] md:text-[11px] leading-tight mt-0.5">{t("jupiter_title")}</p>
+                         <p className="font-medium text-white text-[13px] md:text-[14px] leading-tight">Viraj Mundada</p>
+                         <p className="text-white/50 text-[11px] md:text-[12px] leading-tight mt-1">{t("footer_viraj_title")}</p>
+                         <p className="text-white/60 text-[10px] md:text-[11px] leading-tight mt-0.5">{t("jupiter_title")}</p>
                        </div>
                     </div>
                 </div>
 
                 {/* Headline */}
-                <h2 className="font-display font-medium text-[clamp(2.5rem,4vw,3.8rem)] leading-[1.05] tracking-tight text-white">
+                <h2 className="font-medium text-[length:clamp(min(2.5rem,11vw),4vw,3.8rem)] leading-[1.05] tracking-tight text-white">
                    {t("footer_eng_excellence_headline")} <em className="font-accent font-normal tracking-normal italic">{t("footer_eng_excellence_headline_italic")}</em><br />
                    {t("footer_eng_excellence_headline_2")}
                 </h2>
@@ -259,7 +267,7 @@ export default function Footer({ onViewChange }: FooterProps) {
                 company check them against the Google Business Profile, and a
                 buyer on a phone can tap to call. Same strings as the JSON-LD in
                 index.html; change both together. */}
-            <address className="not-italic font-display text-[14px] leading-relaxed text-white/70 ml-0 md:ml-2 flex flex-col gap-1">
+            <address className="not-italic text-[14px] leading-relaxed text-white/70 md:ml-2 flex flex-col gap-1">
               <span>Gat No. 20/5, Beside Caves County Resort, Mumbai–Agra Highway, Vilholi, Nashik 422010, Maharashtra, India</span>
               <span className="flex flex-wrap gap-x-5">
                 <a href="tel:+918600031275" className="text-white hover:text-white/70 transition-colors inline-flex items-center min-h-[44px]">+91 8600031275</a>
@@ -269,20 +277,18 @@ export default function Footer({ onViewChange }: FooterProps) {
             </address>
 
             {/* Links & Button row */}
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8 md:gap-6 ml-0 md:ml-2">
-               <nav className="flex flex-wrap items-center gap-x-5 gap-y-0 md:gap-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8 md:gap-6 md:ml-2">
+               <nav className="flex flex-wrap items-center gap-x-5 md:gap-6">
                  {footerLinks.map(link => (
                     <a 
                       key={link.label} 
                       href="#" 
                       onClick={(e) => { 
                         e.preventDefault(); 
-                        if (onViewChange) {
-                          onViewChange(link.view);
-                          window.scrollTo(0, 0);
-                        }
+                        onViewChange(link.view);
+                        window.scrollTo(0, 0);
                       }} 
-                      className="font-display font-bold text-[14px] text-white hover:text-white/70 transition-colors inline-flex items-center min-h-[44px]"
+                      className="font-bold text-[14px] text-white hover:text-white/70 transition-colors inline-flex items-center min-h-[44px]"
                     >
                       {link.label}
                     </a>
@@ -293,7 +299,7 @@ export default function Footer({ onViewChange }: FooterProps) {
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                      <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
                   </svg>
-                  <span className="font-display text-[14px] font-bold">{t("footer_follow")}</span>
+                  <span className="text-[14px] font-bold">{t("footer_follow")}</span>
                </a>
             </div>
          </div>
@@ -301,9 +307,11 @@ export default function Footer({ onViewChange }: FooterProps) {
       </div>
 
       {/* Bottom Legal / Credits Bar */}
-      <div className="md:ml-[max(1.5rem,min(5vw,4rem))] px-6 md:px-12 pt-6 pb-2 flex flex-col md:flex-row items-center justify-between gap-6 font-display text-[12px] text-white/50 font-medium">
+      <div className="md:ml-[max(1.5rem,min(5vw,4rem))] px-6 md:px-12 pt-6 pb-2 flex flex-col md:flex-row items-center justify-between gap-6 text-[12px] text-white/50 font-medium">
           <p>{t("footer_rights")}</p>
-          <div className="flex items-center gap-6 md:gap-8 ml-0 md:-ml-20">
+          {/* The -80px nudge recentres the links; below xl the row has no room
+              for it and it pulled them over the copyright line. */}
+          <div className="flex items-center gap-6 md:gap-8 xl:-ml-20">
             <a 
               id="footer-privacy-link"
               href="#" 
@@ -321,7 +329,6 @@ export default function Footer({ onViewChange }: FooterProps) {
               {t("footer_imprint")}
             </a>
             <a 
-              id="footer-cookies-link"
               href="#" 
               onClick={(e) => { e.preventDefault(); setActiveModal("cookies"); }} 
               className="hover:text-white transition-colors inline-flex items-center min-h-[44px]"
@@ -329,9 +336,7 @@ export default function Footer({ onViewChange }: FooterProps) {
               {t("footer_cookies")}
             </a>
           </div>
-          <div className="flex items-center gap-4">
-            <p className="flex items-center gap-1"><span className="text-[10px]">©</span>{t("footer_developed_by")}</p>
-          </div>
+          <p className="flex items-center gap-1"><span className="text-[10px]">©</span>{t("footer_developed_by")}</p>
       </div>
 
       {/* Modals Popup */}
@@ -345,13 +350,13 @@ export default function Footer({ onViewChange }: FooterProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="footer-modal-title"
-            className="bg-[#121212] border border-white/10 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl relative animate-in fade-in zoom-in-95 duration-300 cursor-default"
+            className="bg-[#121212] border border-white/10 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl cursor-default"
             onClick={(e) => e.stopPropagation()}
           >
 
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-white/10">
-              <h3 id="footer-modal-title" className="font-display font-bold text-[18px] text-white tracking-wide">
+              <h3 id="footer-modal-title" className="font-bold text-[18px] text-white tracking-wide">
                 {getModalTitle(activeModal)}
               </h3>
               <button
@@ -366,16 +371,15 @@ export default function Footer({ onViewChange }: FooterProps) {
             </div>
 
             {/* Content */}
-            <div className="p-6 overflow-y-auto font-display text-[14px] leading-relaxed text-white/80 flex flex-col gap-4">
+            <div className="p-6 overflow-y-auto text-[14px] leading-relaxed text-white/80 flex flex-col gap-4">
               {getModalContent(activeModal)}
             </div>
 
             {/* Footer */}
             <div className="p-4 border-t border-white/10 flex justify-end">
               <button 
-                id="modal-close-btn-bottom"
                 onClick={() => setActiveModal(null)}
-                className="bg-white/10 text-white rounded-lg px-5 py-2.5 font-display font-semibold text-[13px] hover:bg-white/20 transition-colors"
+                className="bg-white/10 text-white rounded-lg px-5 py-2.5 font-semibold text-[13px] hover:bg-white/20 transition-colors"
               >
                 {t("footer_close")}
               </button>

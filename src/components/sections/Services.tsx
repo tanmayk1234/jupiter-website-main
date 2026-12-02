@@ -130,7 +130,7 @@ const scrollTo = (y: number) => {
   else window.scrollTo({ top: y, behavior: "smooth" });
 };
 
-export default function Services({ onViewChange }: { onViewChange?: (view: View) => void }) {
+export default function Services({ onViewChange, introDone }: { onViewChange?: (view: View) => void; introDone: boolean }) {
   const { language } = useTranslation();
   const c = COPY[language];
   const rootRef = useRef<HTMLElement>(null);
@@ -143,10 +143,13 @@ export default function Services({ onViewChange }: { onViewChange?: (view: View)
   // three.js and the scene load only once the section is 2500px away: a
   // visitor who never scrolls this far downloads none of it, and the build and
   // shader warm-up (sliced around the visitor's scrolling, see graphiteHx.js)
-  // finish off screen.
+  // finish off screen. Not before the intro has played and the hero made its
+  // entrance (2s): WebGL's start-up blocks the page for ~0.2s, and on short
+  // pages (a 1366x768 laptop) the section is in range from the start, so it
+  // froze the intro's lines.
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || !introDone) return;
     let cancelled = false;
     const io = new IntersectionObserver(async (entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
@@ -167,14 +170,15 @@ export default function Services({ onViewChange }: { onViewChange?: (view: View)
         if (!cancelled) setFailed(true);
       }
     }, { rootMargin: "2500px 0px" });
-    io.observe(root);
+    const wait = setTimeout(() => io.observe(root), 2000);
     return () => {
       cancelled = true;
+      clearTimeout(wait);
       io.disconnect();
       exchangerRef.current?.destroy();
       exchangerRef.current = null;
     };
-  }, []);
+  }, [introDone]);
 
   useEffect(() => {
     exchangerRef.current?.setLabels(c.labels);
@@ -199,26 +203,26 @@ export default function Services({ onViewChange }: { onViewChange?: (view: View)
         <div className="hx-copy">
           <article className="ch hero" data-ch="hero"><div>
             <p className="eyebrow">{c.eyebrow}</p>
-            <h2 className="hx-title font-display">{c.title}</h2>
+            <h2 className="hx-title">{c.title}</h2>
             <p className="lede">{c.lede}</p>
           </div></article>
 
           <article className="ch" data-ch="1"><div>
             <p className="eyebrow">{ch1.eyebrow}</p>
-            <h3 className="hx-heading font-display">{ch1.heading}</h3>
+            <h3 className="hx-heading">{ch1.heading}</h3>
             <p className="body">{ch1.body}</p>
           </div></article>
 
           <article className="ch" data-ch="2"><div>
             <p className="eyebrow">{ch2.eyebrow}</p>
-            <h3 className="hx-heading font-display">{ch2.heading}</h3>
+            <h3 className="hx-heading">{ch2.heading}</h3>
             <p className="body">{ch2.body}</p>
             <div className="chips">{c.chips.map((chip) => <span key={chip}>{chip}</span>)}</div>
           </div></article>
 
           <article className="ch" data-ch="3"><div>
             <p className="eyebrow">{ch3.eyebrow}</p>
-            <h3 className="hx-heading font-display">{ch3.heading}</h3>
+            <h3 className="hx-heading">{ch3.heading}</h3>
             <p className="body">{ch3.body}</p>
             <div className="legend">
               <span className="h"><i />{c.legend[0]}</span>
@@ -228,13 +232,13 @@ export default function Services({ onViewChange }: { onViewChange?: (view: View)
 
           <article className="ch" data-ch="4"><div>
             <p className="eyebrow">{ch4.eyebrow}</p>
-            <h3 className="hx-heading font-display">{ch4.heading}</h3>
+            <h3 className="hx-heading">{ch4.heading}</h3>
             <p className="body">{ch4.body}</p>
             <div className="specs">
-              <div><strong><span data-count="10">0</span> bar(g)</strong><small>{c.specs[0]}</small></div>
-              <div><strong>−20 / <span data-count="150">0</span> °C</strong><small>{c.specs[1]}</small></div>
-              <div><strong>1–<span data-count="500">0</span> m²</strong><small>{c.specs[2]}</small></div>
-              <div><strong>12–<span data-count="38">0</span> mm</strong><small>{c.specs[3]}</small></div>
+              <div><strong><span data-count="10">0</span>&nbsp;bar(g)</strong><small>{c.specs[0]}</small></div>
+              <div><strong>−20 / <span data-count="150">0</span>&nbsp;°C</strong><small>{c.specs[1]}</small></div>
+              <div><strong>1–<span data-count="500">0</span>&nbsp;m²</strong><small>{c.specs[2]}</small></div>
+              <div><strong>12–<span data-count="38">0</span>&nbsp;mm</strong><small>{c.specs[3]}</small></div>
             </div>
             <button type="button" className="cta group" onClick={order}>
               <i><PlusIcon size={12} className="transition-transform duration-500 ease-out group-hover:rotate-180" /></i>

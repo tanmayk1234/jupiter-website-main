@@ -648,10 +648,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = language;
   }, [language]);
 
-  const t = (key: keyof typeof translations["en"]): string => {
-    const langTranslations = translations[language] || translations["en"];
-    return langTranslations[key] || translations["en"][key] || key;
-  };
+  const t = (key: keyof typeof translations["en"]): string =>
+    translations[language][key] || translations.en[key];
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>

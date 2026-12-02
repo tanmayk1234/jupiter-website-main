@@ -4,7 +4,7 @@ import lottie, { type AnimationItem } from "lottie-web/build/player/lottie_light
 export type LottieHandle = { play: () => void; stop: () => void };
 
 type Props = {
-  src: string;
+  src: string | object; // a path, or animation data already loaded
   autoplay?: boolean;
   loop?: boolean;
   className?: string;
@@ -37,14 +37,10 @@ const Lottie = forwardRef<LottieHandle, Props>(function Lottie(
     const anim = lottie.loadAnimation({
       container: boxRef.current!,
       renderer: "svg",
-      path: src,
+      ...(typeof src === "string" ? { path: src } : { animationData: src }),
       autoplay,
       loop,
-      rendererSettings: {
-        progressiveLoad: true,
-        hideOnTransparent: true,
-        filterSize: { width: "200%", height: "200%", x: "-50%", y: "-50%" },
-      },
+      rendererSettings: { progressiveLoad: true },
     });
     animRef.current = anim;
     anim.addEventListener("DOMLoaded", () => callbacks.current.onReady?.());
@@ -64,7 +60,6 @@ const Lottie = forwardRef<LottieHandle, Props>(function Lottie(
     return () => {
       io.disconnect();
       anim.destroy();
-      animRef.current = null;
     };
   }, [src, autoplay, loop]);
 

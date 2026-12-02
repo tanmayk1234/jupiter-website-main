@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import LenisProvider from "./components/providers/LenisProvider";
-import CustomCursor from "./components/ui/CustomCursor";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
 import IntroLoader from "./components/sections/IntroLoader";
@@ -27,10 +26,7 @@ export default function App() {
   const [currentView, setCurrentView] = useState<View>("home");
 
   useEffect(() => {
-    if ("scrollRestoration" in window.history) {
-      window.history.scrollRestoration = "manual";
-    }
-    window.scrollTo(0, 0);
+    window.history.scrollRestoration = "manual";
   }, []);
 
   const handleHeroStart = useCallback(() => {
@@ -50,7 +46,6 @@ export default function App() {
 
     const timer = setTimeout(() => {
       window.scrollTo(0, 0);
-      window.dispatchEvent(new Event("resize"));
       ScrollTrigger.refresh();
     }, 150);
 
@@ -60,8 +55,6 @@ export default function App() {
   return (
     <LenisProvider>
       <LanguageProvider>
-        <CustomCursor />
-
         {/* Step 1: black screen + orbit line animation (IntroLoader) */}
         {!loaderComplete && (
           <IntroLoader
@@ -79,7 +72,7 @@ export default function App() {
               <Hero isLoaded={heroStart} onViewChange={setCurrentView} />
               <PainPoints onViewChange={setCurrentView} />
               <Cases />
-              <Services onViewChange={setCurrentView} />
+              <Services onViewChange={setCurrentView} introDone={loaderComplete} />
               <Testimonials onViewChange={setCurrentView} />
               <CTASection onNavigate={() => { setCurrentView("order"); window.scrollTo(0, 0); }} />
             </>

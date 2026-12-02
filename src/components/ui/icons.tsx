@@ -13,15 +13,15 @@ const STAR_PATH =
 
 export function PlusIcon({ size = 14, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 14 14" fill="none" className={className}>
+    <svg width={size} height={size} viewBox="0 0 14 14" className={className}>
       <path d={PLUS_PATH} fill="currentColor" />
     </svg>
   );
 }
 
-export function CloseIcon({ size = 14, className }: { size?: number; className?: string }) {
+export function CloseIcon({ size = 14 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 14 14" fill="none" className={className}>
+    <svg width={size} height={size} viewBox="0 0 14 14">
       <path d={CLOSE_PATH} fill="currentColor" />
     </svg>
   );
@@ -41,7 +41,7 @@ export function StarIcon({ className }: { className?: string }) {
 // stroke attributes. Inlined so the navbar's language switcher does not pull in
 // the whole lucide-react package for two icons. Sized by className, like StarIcon.
 const LUCIDE_STROKE = {
-  width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+  viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
   strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round",
 } as const;
 

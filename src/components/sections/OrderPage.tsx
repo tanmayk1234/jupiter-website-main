@@ -49,7 +49,6 @@ export default function OrderPage() {
     e.preventDefault();
     if (status === "sending") return;
     setStatus("sending");
-    setErrorMsg("");
     try {
       const res = await fetch("/contact.php", {
         method: "POST",
@@ -73,7 +72,7 @@ export default function OrderPage() {
   };
 
   return (
-    <div ref={pageRef} className="bg-[#F5F5F0] text-black min-h-screen pt-32 pb-24 px-6 md:px-[max(1.5rem,min(5vw,4rem))] font-display">
+    <div ref={pageRef} className="bg-[#F5F5F0] text-black pt-32 pb-24 px-6 md:px-[max(1.5rem,min(5vw,4rem))]">
       {/* Global vertical border line on desktop */}
       <GridLine />
 
@@ -83,7 +82,7 @@ export default function OrderPage() {
         <div className="mb-16 max-w-[800px]">
           <h1 className="font-medium text-[clamp(2.5rem,5.5vw,6rem)] leading-[0.98] tracking-[-0.04em] mb-8">
             {t("order_hero_title_main")}
-            <em className="font-accent font-normal tracking-normal italic">{t("order_hero_title_italic")}</em>
+            <em className="font-accent font-normal tracking-normal">{t("order_hero_title_italic")}</em>
           </h1>
           <p className="text-black/60 text-[clamp(15px,1.2vw,18px)] leading-[1.6]">
             {t("order_hero_sub")}
@@ -110,9 +109,7 @@ export default function OrderPage() {
               <input
                 type="text"
                 name="company"
-                tabIndex={-1}
                 autoComplete="off"
-                aria-hidden="true"
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 className="hidden"
@@ -158,7 +155,7 @@ export default function OrderPage() {
                   required
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  className="border border-black/10 hover:border-black/30 focus:border-black rounded-xl px-4 py-3 text-[16px] md:text-[14px] bg-transparent outline-none transition-colors resize-none font-sans"
+                  className="border border-black/10 hover:border-black/30 focus:border-black rounded-xl px-4 py-3 text-[16px] md:text-[14px] bg-transparent outline-none transition-colors resize-none"
                 />
               </div>
 
@@ -236,9 +233,9 @@ export default function OrderPage() {
               <button
                 type="submit"
                 disabled={status === "sending"}
-                className="group inline-flex items-center gap-3 bg-black text-white rounded-full font-display font-medium text-[15px] pr-5 pl-1.5 py-1.5 transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-800 self-start disabled:opacity-60 disabled:hover:scale-100 disabled:cursor-wait"
+                className="group inline-flex items-center gap-3 bg-black text-white rounded-full font-medium text-[15px] pr-5 pl-1.5 py-1.5 transition-all duration-500 ease-out hover:scale-[1.04] active:scale-[0.97] hover:shadow-xl hover:bg-neutral-800 self-start disabled:opacity-60 disabled:hover:scale-100 disabled:cursor-wait"
               >
-                <span className="flex items-center justify-center w-8 h-8 rounded-full bg-accent text-white transition-all duration-500 ease-out group-hover:scale-110">
+                <span className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full bg-accent text-white transition-all duration-500 ease-out group-hover:scale-110">
                   <PlusIcon className="text-white transition-transform duration-500 ease-out group-hover:rotate-180" />
                 </span>
                 {status === "sending" ? "Sending..." : t("order_form_submit")}

@@ -78,7 +78,7 @@ export default function PlaceholderPage({ type }: PlaceholderPageProps) {
   const content = getContent();
 
   return (
-    <div ref={pageRef} className="bg-[#F5F5F0] text-black min-h-screen pt-32 pb-24 px-6 md:px-[max(1.5rem,min(5vw,4rem))] font-display">
+    <div ref={pageRef} className="bg-[#F5F5F0] text-black pt-32 pb-24 px-6 md:px-[max(1.5rem,min(5vw,4rem))]">
       {/* Global vertical border line on desktop */}
       <GridLine />
 
@@ -88,7 +88,7 @@ export default function PlaceholderPage({ type }: PlaceholderPageProps) {
           <h1 className="font-medium text-[clamp(2.5rem,5.5vw,6rem)] leading-[0.98] tracking-[-0.04em] mb-8">
             {content.titleMain}
             <br />
-            <em className="font-accent font-normal tracking-normal italic">{content.titleItalic}</em>
+            <em className="font-accent font-normal tracking-normal">{content.titleItalic}</em>
           </h1>
           <p className="text-black/60 text-[clamp(15px,1.2vw,18px)] leading-[1.6]">
             {content.sub}

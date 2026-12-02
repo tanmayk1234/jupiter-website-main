@@ -12,11 +12,16 @@ export const getLenis = () => instance;
 
 export default function LenisProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    // Smoothed scrolling is motion the visitor didn't ask for. ScrollTrigger
-    // runs on native scroll without it.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Smoothed scrolling is motion the visitor didn't ask for. And touch
+    // screens scroll natively anyway (Lenis leaves touch alone), but its
+    // non-passive touch listeners made every swipe wait for the main thread
+    // before it could start. ScrollTrigger runs on native scroll without it.
+    if (window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)").matches) return;
 
-    const lenis = new Lenis({ lerp: 0.1, duration: 1.4 });
+    // Defaults: the wheel is eased by lerp 0.1. A `duration` here overrides the
+    // lerp with a fixed-length ease; at 1.4s the page crept on for over a
+    // second after the wheel stopped.
+    const lenis = new Lenis();
     instance = lenis;
 
     lenis.on("scroll", ScrollTrigger.update);

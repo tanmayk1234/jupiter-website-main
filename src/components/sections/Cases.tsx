@@ -33,8 +33,8 @@ const partnerLogos: { src: string; alt: string; name?: string; sizeClass?: strin
   { src: "/assets/images/logos/clients/download.webp", alt: "SRF" },
   { src: "/assets/images/logos/clients/gsp-logo-website-updated-3.webp", alt: "GSP Chem" },
   { src: "/assets/images/logos/clients/keva-golden-1.webp", alt: "Keva" },
-  { src: "/assets/images/logos/clients/logo-2.webp", alt: "Catapharma", sizeClass: "max-h-[75%] max-w-[95%] scale-[1.15] md:scale-[1.25] origin-center" },
-  { src: "/assets/images/logos/clients/logo-3.webp", alt: "Kilburn Engineering", sizeClass: "max-h-[75%] max-w-[95%] scale-[1.15] md:scale-[1.25] origin-center" },
+  { src: "/assets/images/logos/clients/logo-2.webp", alt: "Catapharma", sizeClass: "max-h-[75%] max-w-[95%] scale-[1.15] md:scale-[1.25]" },
+  { src: "/assets/images/logos/clients/logo-3.webp", alt: "Kilburn Engineering", sizeClass: "max-h-[75%] max-w-[95%] scale-[1.15] md:scale-[1.25]" },
   { src: "/assets/images/logos/clients/logo-4.webp", alt: "Laxmi Organic Industries", name: "Laxmi Organic Industries Limited" },
   { src: "/assets/images/logos/clients/logo-5.webp", alt: "Rhythm Chemicals" },
   { src: "/assets/images/logos/clients/logo-icon-1.webp", alt: "Hari Orgochem", name: "Hari Orgochem Pvt. Ltd." },
@@ -89,7 +89,7 @@ function ProductZoomModal({ product, onClose }: { product: { img: string; full: 
 
   // Drives the hint copy only. Read once: a device does not grow a mouse mid-session.
   const [coarse] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
+    () => window.matchMedia("(pointer: coarse)").matches
   );
 
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -401,13 +401,13 @@ function ProductZoomModal({ product, onClose }: { product: { img: string; full: 
       {/* Hint and zoom level share one bottom bar. As two separately positioned
           absolute elements the centred hint ran underneath the right-aligned
           percentage at phone widths. */}
-      <div className="absolute bottom-4 md:bottom-6 left-0 right-0 px-5 md:px-6 flex items-end justify-between gap-3 text-[12px] md:text-[13px] font-display select-none pointer-events-none">
+      <div className="absolute bottom-4 md:bottom-6 left-0 right-0 px-5 md:px-6 flex items-end justify-between gap-3 text-[12px] md:text-[13px] select-none pointer-events-none">
         <span className="text-white/60 min-w-0">{t(coarse ? "zoom_hint_touch" : "zoom_hint")}</span>
         <span className="text-white/50 shrink-0">{Math.round(view.s * 100)}%</span>
       </div>
 
       {/* Product name */}
-      <div className="absolute top-5 left-5 md:top-6 md:left-6 pr-16 text-white font-display font-semibold text-[15px] md:text-[16px] select-none pointer-events-none">
+      <div className="absolute top-5 left-5 md:top-6 md:left-6 pr-16 text-white font-semibold text-[15px] md:text-[16px] select-none pointer-events-none">
         {product.name}
       </div>
 
@@ -473,7 +473,9 @@ export default function Cases() {
   }));
 
   // Duplicate for seamless marquee loop
-  const loopCards = [...productCards, ...productCards, ...productCards];
+  // Three thirds of two product sets each: one third slides by per loop, and
+  // two must cover the row; one set (1949px) ran out on 32:9 screens.
+  const loopCards = Array(6).fill(productCards).flat();
   const loopLogos = [...partnerLogos, ...partnerLogos, ...partnerLogos];
 
   // The track images mount once the product track is within 1000px of the
@@ -597,10 +599,10 @@ export default function Cases() {
           <span className="text-black font-semibold text-[13px] tracking-widest uppercase mb-4 block">
             {t("our_products_label")}
           </span>
-          <h2 className="font-display font-medium text-[clamp(1.8rem,3vw,3rem)] leading-[1.1] tracking-[-0.02em] text-black max-w-[700px]">
+          <h2 className="font-medium text-[clamp(1.8rem,3vw,3rem)] leading-[1.1] tracking-[-0.02em] text-black max-w-[700px]">
             {t("our_products_heading")} <em className="font-accent font-normal tracking-normal">{t("our_products_heading_italic")}</em> {t("our_products_heading_2")}
           </h2>
-          <p className="font-display text-[14px] text-black/60 mt-4 max-w-[55ch] leading-relaxed">
+          <p className="text-[14px] text-black/60 mt-4 max-w-[55ch] leading-relaxed">
             {t("our_products_desc")}
           </p>
         </div>
@@ -610,7 +612,7 @@ export default function Cases() {
       <div ref={productTrackRef} className="md:ml-[max(1.5rem,min(5vw,4rem))] overflow-hidden my-6 md:my-8">
         {/* pan-y: the browser keeps vertical swipes for the page and hands the
             horizontal ones to the drag handler above. */}
-        <div ref={marqueeRef} className="flex gap-5 md:gap-8 animate-marquee-left" style={{ width: "max-content", touchAction: "pan-y pinch-zoom" }}>
+        <div ref={marqueeRef} className="flex gap-5 md:gap-8 animate-marquee-left" style={{ width: "max-content", touchAction: "pan-y pinch-zoom", animationDuration: "60s" }}>
           {loopCards.map((p, i) => (
             <button
               key={i}
@@ -626,7 +628,7 @@ export default function Cases() {
               // from a tap, just before the click.
               onMouseEnter={() => prefetch(p.full)}
               onFocus={() => prefetch(p.full)}
-              className="group relative flex-shrink-0 w-[280px] md:w-[320px] lg:w-[360px] h-[400px] md:h-[460px] rounded-xl md:rounded-2xl overflow-hidden flex flex-col cursor-pointer text-left"
+              className="group relative w-[280px] md:w-[320px] lg:w-[360px] h-[400px] md:h-[460px] rounded-xl md:rounded-2xl overflow-hidden flex flex-col cursor-pointer text-left"
             >
               {/* Product image — transparent bg on gradient card */}
               <div className="flex-1 overflow-hidden relative bg-gradient-to-b from-white to-[#EEEEE8] flex items-center justify-center p-8">
@@ -651,10 +653,10 @@ export default function Cases() {
               {/* Bottom black label bar */}
               <div className="h-[60px] md:h-[70px] bg-black flex items-center justify-center relative overflow-hidden shrink-0 px-4">
                 <div className="absolute inset-0 flex items-center justify-center group-hover:opacity-0 transition-opacity duration-300">
-                  <span className="font-display font-semibold text-white text-[14px] md:text-[15px] text-center leading-tight">{p.name}</span>
+                  <span className="font-semibold text-white text-[14px] md:text-[15px] text-center leading-tight">{p.name}</span>
                 </div>
                 <div className="absolute inset-0 flex items-center justify-center translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                   <div className="flex items-center justify-center gap-2 w-[calc(100%-12px)] h-[calc(100%-12px)] bg-white text-black rounded-lg font-display font-semibold text-[14px]">
+                   <div className="flex items-center justify-center gap-2 w-[calc(100%-12px)] h-[calc(100%-12px)] bg-white text-black rounded-lg font-semibold text-[14px]">
                       <span className="flex items-center justify-center w-4 h-4 text-accent shrink-0">
                         <PlusIcon size={10} />
                       </span>
@@ -673,10 +675,10 @@ export default function Cases() {
           <span className="text-black font-semibold text-[13px] tracking-widest uppercase mb-4 block">
             {t("our_clients_label")}
           </span>
-          <h2 className="font-display font-medium text-[clamp(1.8rem,3vw,3rem)] leading-[1.1] tracking-[-0.02em] text-black max-w-[700px]">
+          <h2 className="font-medium text-[clamp(1.8rem,3vw,3rem)] leading-[1.1] tracking-[-0.02em] text-black max-w-[700px]">
             {t("our_clients_heading")} <em className="font-accent font-normal tracking-normal">{t("our_clients_heading_italic")}</em> {t("our_clients_heading_2")}
           </h2>
-          <p className="font-display text-[14px] text-black/60 mt-4 max-w-[55ch] leading-relaxed">
+          <p className="text-[14px] text-black/60 mt-4 max-w-[55ch] leading-relaxed">
             {t("our_clients_desc")}
           </p>
         </div>
@@ -686,7 +688,7 @@ export default function Cases() {
       <div className="md:ml-[max(1.5rem,min(5vw,4rem))] overflow-hidden border-t border-b border-black">
         <div className="flex animate-marquee-right" style={{ width: "max-content" }}>
           {loopLogos.map((logo, i) => (
-            <div key={i} aria-hidden={i >= partnerLogos.length || undefined} className="flex-shrink-0 flex flex-col items-center justify-center w-[200px] md:w-[250px] h-[110px] md:h-[130px] border-r border-black px-6">
+            <div key={i} aria-hidden={i >= partnerLogos.length || undefined} className="flex flex-col items-center justify-center w-[200px] md:w-[250px] h-[110px] md:h-[130px] border-r border-black px-6">
               {tracksNear && <img
                 src={logo.src}
                 alt={logo.alt}
@@ -694,7 +696,7 @@ export default function Cases() {
                 className={`${logo.sizeClass || "max-h-[55%] max-w-[80%]"} object-contain hover:scale-105 transition-all duration-300 mix-blend-multiply`}
               />}
               {logo.name && (
-                <span className="mt-2 font-display text-[11px] md:text-[12px] font-bold text-black/60 tracking-wide text-center leading-tight whitespace-nowrap">
+                <span className="mt-2 text-[11px] md:text-[12px] font-bold text-black/60 tracking-wide text-center leading-tight whitespace-nowrap">
                   {logo.name}
                 </span>
               )}
