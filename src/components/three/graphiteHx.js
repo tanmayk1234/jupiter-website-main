@@ -15,7 +15,7 @@ gsap.registerPlugin(ScrollTrigger);
 // scrollTo(y): smooth scroll for the chapter rail.
 // onReady(): first frame is on screen.
 // Throws if WebGL is unavailable; the caller falls back to plain text.
-export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
+export async function mountExchanger(root, { labelText, scrollTo, onReady, isCancelled }) {
   const canvas = root.querySelector("canvas");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -34,6 +34,15 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   let lastScroll = 0, waitLeft = 1000;
   const onScroll = () => { lastScroll = performance.now(); };
   addEventListener("scroll", onScroll, { passive: true });
+  // Leaving the page mid-build (a hero button, say) cancels it: the next slice
+  // undoes what the build has set up so far and throws, instead of the rest of
+  // the build running on a detached section over the next page.
+  const undo = [() => removeEventListener("scroll", onScroll)];
+  const bail = () => {
+    if (!isCancelled?.()) return;
+    undo.forEach((f) => f());
+    throw new Error("cancelled");
+  };
   const breathe = () => new Promise((resolve) => {
     const start = performance.now();
     let prev = start;
@@ -44,10 +53,11 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
       requestAnimationFrame(check);
     };
     requestAnimationFrame(check);
-  });
+  }).then(bail);
 
   // ---------------------------------------------------------------- renderer
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  undo.push(() => { renderer.dispose(); renderer.forceContextLoss(); });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
@@ -732,6 +742,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   // It ends 20vh before the stage unpins, so the smoothing has caught up by then.
   const tl = gsap.timeline({ defaults: { ease: "power2.inOut" }, paused: true });
   const st = ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom+=20%" });
+  undo.push(() => { st.kill(); tl.kill(); });
   const at = (vars, pos, dur) => tl.to(state, { ...vars, duration: dur }, pos);
   const ch = (id) => root.querySelector(`[data-ch="${id}"]`);
   const chIn = (id, pos) => tl.fromTo(ch(id), { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 3.5, ease: "power2.out" }, pos);
@@ -774,6 +785,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   // Until frame() takes over at the end of the build, the copy follows the scroll as is.
   const follow = () => tl.progress(st.progress);
   gsap.ticker.add(follow);
+  undo.push(() => gsap.ticker.remove(follow));
 
   const counters = [...root.querySelectorAll("[data-count]")].map((el) => ({ el, to: +el.dataset.count, last: -1 }));
 
@@ -784,6 +796,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   const CHAPTER_SPAN = [[0.09, 0.3], [0.3, 0.5], [0.55, 0.82], [0.82, 1.01]];
   const goTo = (e) => scrollTo(st.start + (st.end - st.start) * CHAPTER_AT[e.currentTarget.dataset.go]);
   railButtons.forEach((b) => b.addEventListener("click", goTo));
+  undo.push(() => railButtons.forEach((b) => b.removeEventListener("click", goTo)));
   const progressBar = root.querySelector("[data-progress]");
   const cue = root.querySelector("[data-cue]");
 
@@ -852,6 +865,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     measure();
   }
   window.addEventListener("resize", resize);
+  undo.push(() => window.removeEventListener("resize", resize));
   resize();
   document.fonts.ready.then(measure);
 
@@ -893,6 +907,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
   let onScreen = false;
   const io = new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; }, { rootMargin: "200px 0px" });
   io.observe(root);
+  undo.push(() => io.disconnect());
 
   // Scroll smoothing: one critically damped spring on the timeline's progress.
   // Lenis alone moves in a burst at each wheel notch, and the camera used to be
@@ -1029,6 +1044,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
 
   theme(0);
   await drawNameplate();
+  bail();
   // Warm up before the section scrolls into view, so nothing compiles or
   // uploads mid-animation: compiling on first use froze the scroll for up to
   // half a second where the cutaway glow and the flow particles first appear.
@@ -1086,10 +1102,12 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady }) {
     return done;
   };
   await Promise.all([...compileInto(null, only(plain)), ...compileInto(target, depthTwins(plain), probeScene)]);
+  bail();
   renderer.setRenderTarget(target);
   renderer.render(probeScene, camera);
   renderer.setRenderTarget(null);
   await Promise.all([...compileInto(null, only(cut)), ...compileInto(target, depthTwins(cut))]);
+  bail();
 
   const parts = [...model.children.flatMap((g) => g.children), ...scene.children.filter((o) => o !== model && !o.isLight)];
   for (const part of parts) {

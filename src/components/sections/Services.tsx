@@ -140,41 +140,73 @@ export default function Services({ onViewChange, introDone }: { onViewChange?: (
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  // three.js and the scene load only once the section is 2500px away: a
-  // visitor who never scrolls this far downloads none of it, and the build and
-  // shader warm-up (sliced around the visitor's scrolling, see graphiteHx.js)
-  // finish off screen. Not before the intro has played and the hero made its
-  // entrance (2s): WebGL's start-up blocks the page for ~0.2s, and on short
-  // pages (a 1366x768 laptop) the section is in range from the start, so it
-  // froze the intro's lines.
+  // three.js and the scene are built ahead of the visitor, at the first quiet
+  // moment (0.5s without a scroll, touch, key or mouse move) once the hero's
+  // orbit has drawn itself in or the hero is scrolled away. The draw-in
+  // (preloader-orbit.json / mobile-orbit-form.json, Hero.tsx) ends ~6.2s after
+  // the intro, ~8.6s after a return to Home, and the crossfade to the loop runs
+  // ~2s more: 9s covers both. The build stalls the page in bursts of up to
+  // ~0.4s (WebGL start-up, shader compiles): started by the scroll, as it used
+  // to be once the section was 2500px away, they hit the approach to the
+  // section; during the draw-in they froze the orbit; started from a tap they
+  // held that tap up. Someone who scrolls on without a pause gets it once the
+  // section is 1200px away (2000px, on a 1080p screen, came before the hero had
+  // even left the screen). Never before 2s after the intro (that froze the
+  // intro's lines) or in a hidden tab; with Save-Data on, not before the
+  // section is 2500px away.
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !introDone) return;
-    let cancelled = false;
-    const io = new IntersectionObserver(async (entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      io.disconnect();
+    let cancelled = false, started = false, poll = 0, last = performance.now();
+    const drawnIn = last + 9000;
+    const eager = !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    const ACTIVITY = ["scroll", "wheel", "pointermove", "pointerdown", "keydown", "touchstart", "visibilitychange"];
+    const poke = () => { last = performance.now(); };
+    ACTIVITY.forEach((t) => addEventListener(t, poke, { passive: true }));
+    const check = () => {
+      const now = performance.now(), away = root.getBoundingClientRect().top - innerHeight;
+      const settled = now > drawnIn || scrollY > innerHeight * 0.75;
+      // Short screens start within 1200px: there it waits for a scroll or the draw-in.
+      const due = away < 1200 && (scrollY > 0 || now > drawnIn);
+      const quiet = now - last > 500 && (eager ? settled : away < 2500);
+      if (!document.hidden && (due || quiet)) start();
+      else poll = window.setTimeout(check, 250);
+    };
+    const stop = () => {
+      clearTimeout(poll);
+      ACTIVITY.forEach((t) => removeEventListener(t, poke));
+    };
+    const start = async () => {
+      if (started || cancelled) return;
+      started = true;
+      stop();
       try {
         const { mountExchanger } = await import("../three/graphiteHx.js");
         if (cancelled) return;
+        const labels = labelsRef.current;
         const exchanger: Exchanger = await mountExchanger(root, {
-          labelText: labelsRef.current,
+          labelText: labels,
           scrollTo,
           onReady: () => setReady(true),
+          isCancelled: () => cancelled,
         });
         if (cancelled) exchanger.destroy();
-        else exchangerRef.current = exchanger;
+        else {
+          exchangerRef.current = exchanger;
+          if (labelsRef.current !== labels) exchanger.setLabels(labelsRef.current); // language switched mid-build
+        }
       } catch (err) {
+        if (cancelled) return; // left the page mid-build: the build undid itself
         // No WebGL (or the chunk failed to load): show the chapters as text.
         console.error("3D heat exchanger unavailable", err);
-        if (!cancelled) setFailed(true);
+        setFailed(true);
       }
-    }, { rootMargin: "2500px 0px" });
-    const wait = setTimeout(() => io.observe(root), 2000);
+    };
+    const wait = setTimeout(check, 2000);
     return () => {
       cancelled = true;
       clearTimeout(wait);
-      io.disconnect();
+      stop();
       exchangerRef.current?.destroy();
       exchangerRef.current = null;
     };
