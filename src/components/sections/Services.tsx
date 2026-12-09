@@ -140,20 +140,28 @@ export default function Services({ onViewChange, introDone }: { onViewChange?: (
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  // three.js and the scene are built ahead of the visitor, at the first quiet
+  // three.js and the scene are built ahead of the visitor. With a mouse, 4+ CPU
+  // threads and 8GB (a desktop or a decent laptop; not a 2-thread Celeron or a
+  // 4GB Pentium/Chromebook) that is 2s after the intro, during the hero's
+  // orbit draw-in: the build's slices are ~35ms at most on a desktop (they
+  // were up to ~140ms), at 60Hz the draw-in had 0-3 of ~100 frames late while
+  // it ran, and it is done (~2s) before anyone reaches the section. Built on
+  // the way down instead, its WebGL start-up met the pain-point and case
+  // cards' first paint and stalled with it, and a quick scroller got there
+  // before it was ready.
+  // Elsewhere (touch, slower CPUs, Save-Data) it waits for the first quiet
   // moment (0.5s without a scroll, touch, key or mouse move) once the hero's
   // orbit has drawn itself in or the hero is scrolled away. The draw-in
   // (preloader-orbit.json / mobile-orbit-form.json, Hero.tsx) ends ~6.2s after
   // the intro, ~8.6s after a return to Home, and the crossfade to the loop runs
-  // ~2s more: 9s covers both. The build stalls the page in bursts of up to
-  // ~0.4s (WebGL start-up, shader compiles): started by the scroll, as it used
-  // to be once the section was 2500px away, they hit the approach to the
-  // section; during the draw-in they froze the orbit; started from a tap they
-  // held that tap up. Someone who scrolls on without a pause gets it once the
-  // section is 1200px away (2000px, on a 1080p screen, came before the hero had
-  // even left the screen). Never before 2s after the intro (that froze the
-  // intro's lines) or in a hidden tab; with Save-Data on, not before the
-  // section is 2500px away.
+  // ~2s more: 9s covers both. There the build's slices are longer: started by
+  // the scroll, as it used to be once the section was 2500px away, they hit the
+  // approach to the section; during the draw-in they froze the orbit; started
+  // from a tap they held that tap up. Someone who scrolls on without a pause
+  // gets it once the section is 1200px away (2000px, on a 1080p screen, came
+  // before the hero had even left the screen). Never before 2s after the intro
+  // (that froze the intro's lines) or in a hidden tab; with Save-Data on, not
+  // before the section is 2500px away.
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !introDone) return;
@@ -163,13 +171,15 @@ export default function Services({ onViewChange, introDone }: { onViewChange?: (
     const ACTIVITY = ["scroll", "wheel", "pointermove", "pointerdown", "keydown", "touchstart", "visibilitychange"];
     const poke = () => { last = performance.now(); };
     ACTIVITY.forEach((t) => addEventListener(t, poke, { passive: true }));
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8; // Chromium only
+    const desktop = eager && matchMedia("(pointer: fine)").matches && navigator.hardwareConcurrency >= 4 && memory >= 8;
     const check = () => {
       const now = performance.now(), away = root.getBoundingClientRect().top - innerHeight;
       const settled = now > drawnIn || scrollY > innerHeight * 0.75;
       // Short screens start within 1200px: there it waits for a scroll or the draw-in.
       const due = away < 1200 && (scrollY > 0 || now > drawnIn);
       const quiet = now - last > 500 && (eager ? settled : away < 2500);
-      if (!document.hidden && (due || quiet)) start();
+      if (!document.hidden && (desktop || due || quiet)) start();
       else poll = window.setTimeout(check, 250);
     };
     const stop = () => {

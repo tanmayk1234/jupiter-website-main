@@ -31,8 +31,18 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   // Done in one go it froze the scroll twice, ~0.4 s each. The waiting has a
   // 1 s budget for the whole build: with ~60 slices, someone scrolling
   // steadily down got here to a blank stage for 15-20 s.
-  let lastScroll = 0, waitLeft = 1000;
-  const onScroll = () => { lastScroll = performance.now(); };
+  // Smooth scrolling (Lenis: not on touch or with reduced motion, as in
+  // LenisProvider) eases out for up to a second after the wheel stops. Its
+  // tail, under 120px/s, doesn't count: waiting that out spent the budget on a
+  // page at rest. Speed, not pixels a frame, so 144Hz and 240Hz screens agree.
+  const glides = !matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)").matches;
+  let lastScroll = 0, lastY = scrollY, lastT = performance.now(), waitLeft = 1000;
+  const onScroll = () => {
+    const now = performance.now();
+    if (!glides || Math.abs(scrollY - lastY) >= 0.12 * Math.min(50, now - lastT)) lastScroll = now;
+    lastY = scrollY;
+    lastT = now;
+  };
   addEventListener("scroll", onScroll, { passive: true });
   // Leaving the page mid-build (a hero button, say) cancels it: the next slice
   // undoes what the build has set up so far and throws, instead of the rest of
@@ -78,7 +88,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   // ------------------------------------------------- studio light, no addons
   // A box room with emissive softboxes, prefiltered once. This is what the
   // metal reflects, so it carries most of the realism.
-  function studioEnvironment() {
+  function studioScene() {
     const env = new THREE.Scene();
     const room = new THREE.Mesh(
       new THREE.BoxGeometry(30, 16, 30),
@@ -104,13 +114,33 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
     panel(3, 11, [13, 4, -4], 3.6, [1, 0.94, 0.88]);    // tall strip, right, warm
     panel(12, 2.2, [0, 2.5, 13.5], 1.8);                // low front fill
     panel(9, 3, [0, 4, -13.5], 2.6, [0.88, 0.94, 1]);   // back, cool
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const tex = pmrem.fromScene(env, 0.035).texture;
-    pmrem.dispose();
-    return tex;
+    return env;
   }
   await breathe();
-  scene.environment = studioEnvironment();
+  // Its shaders compile in the background first. Left to fromScene(), they
+  // compiled on its first draws and held a frame for ~50 ms, mid-scroll if
+  // the visitor was moving. Compiled into a render target, they get the state
+  // fromScene() draws in (linear, no tone mapping), so it reuses them.
+  const studio = studioScene();
+  const studioTarget = new THREE.WebGLRenderTarget(1, 1);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  renderer.setRenderTarget(studioTarget);
+  const compiling = [renderer.compileAsync(studio, camera)];
+  // ponytail: its blur shader only exists inside fromScene(), so this takes
+  // three r170's own steps to it (internals; skipped if an upgrade drops them,
+  // and fromScene() then compiles it on the spot again). fromScene() reuses it.
+  if (pmrem._allocateTargets && pmrem._setSize) {
+    pmrem._setSize(256);
+    pmrem._allocateTargets().dispose();
+    if (pmrem._blurMaterial && pmrem._lodPlanes?.[0]) compiling.push(renderer.compileAsync(new THREE.Mesh(pmrem._lodPlanes[0], pmrem._blurMaterial), camera));
+  }
+  renderer.setRenderTarget(null);
+  await Promise.all(compiling);
+  studioTarget.dispose();
+  await breathe();
+  scene.environment = pmrem.fromScene(studio, 0.035).texture;
+  pmrem.dispose();
+  studio.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
   await breathe();
 
   const key = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -159,7 +189,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
       const v = (95 + rand() * 70) | 0, s = 0.8 + rand() * 2.2;
       g.fillStyle = `rgba(${v},${v},${v},0.5)`;
       g.fillRect(rand() * 512, rand() * 512, s, s);
-      if (i % 10000 === 9999) await breathe(); // 30k specks took ~55 ms in one go
+      if (i % 5000 === 4999) await breathe(); // 30k specks took ~55 ms in one go
     }
   }
   const grain = (rx, ry) => {
@@ -412,20 +442,25 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   nozzle(3.42, "axial", gChannelR);  // tube side out
 
   // --- tube bundle: graphite tube sheets, graphite tubes, baffles
+  // A tube's hole, clockwise like absarc(..., true), with 28 sides like the
+  // tube through it. absarc gives a hole 2 x curveSegments points: 80 each,
+  // ~4,700 for the tube sheet, whose triangulation then held a frame for
+  // 60-70 ms, mid-scroll if the visitor was moving.
+  const hole = (x, y, r) => new THREE.Path(Array.from({ length: 28 }, (_, i) => {
+    const a = (-i / 28) * Math.PI * 2;
+    return new THREE.Vector2(x + r * Math.cos(a), y + r * Math.sin(a));
+  }));
   function tubeSheetGeo() {
     const s = new THREE.Shape();
     s.absarc(0, 0, RF, 0, Math.PI * 2, false);
-    for (const [y, z] of tubes) {
-      const h = new THREE.Path();
-      h.absarc(-z, y, RT + 0.003, 0, Math.PI * 2, true);
-      s.holes.push(h);
-    }
+    for (const [y, z] of tubes) s.holes.push(hole(-z, y, RT + 0.003));
     const g = new THREE.ExtrudeGeometry(s, { depth: TS1 - TS0, bevelEnabled: false, curveSegments: 40 });
     g.rotateY(Math.PI / 2);
     return g;
   }
   await breathe();
   const sheetGeo = tubeSheetGeo();
+  await breathe();
   gBundle.add(mesh(sheetGeo.clone().translate(-TS1, 0, 0), mats.graphite));
   gBundle.add(mesh(sheetGeo.translate(TS0, 0, 0), mats.graphite));
 
@@ -454,13 +489,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
     if (windowTop) s.absarc(0, 0, Rb, a, Math.PI - a, true);   // keeps y < CHORD
     else s.absarc(0, 0, Rb, -a, Math.PI + a, false);            // keeps y > -CHORD
     s.closePath();
-    for (const [y, z] of tubes) {
-      if (windowTop ? y < CHORD : y > -CHORD) {
-        const h = new THREE.Path();
-        h.absarc(-z, y, RT + 0.005, 0, Math.PI * 2, true);
-        s.holes.push(h);
-      }
-    }
+    for (const [y, z] of tubes) if (windowTop ? y < CHORD : y > -CHORD) s.holes.push(hole(-z, y, RT + 0.005));
     const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: false, curveSegments: 28 });
     g.translate(0, 0, -0.011);
     g.rotateY(Math.PI / 2);
@@ -691,7 +720,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
       [-1.3, y, z], [0, y, z], [1.3, y, z], [2.78, y, z],
       [3.02, y * 0.6, z * 0.6], [3.3, 0, 0], [3.56, 0, 0], [3.85, 0, 0],
     ], 1400));
-    if (tubeRoutes.length % 20 === 0) await breathe();
+    if (tubeRoutes.length % 10 === 0) await breathe();
   }
   const tubeFlow = new Flow({ routes: tubeRoutes, per: 4, trail: 7, gap: 0.05, speed: 1.35, from: COLD, to: COLD_END, size: 0.13 });
 
@@ -786,6 +815,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   const follow = () => tl.progress(st.progress);
   gsap.ticker.add(follow);
   undo.push(() => gsap.ticker.remove(follow));
+  await breathe(); // with the one after measure(): timeline to nameplate was one 25-50 ms slice
 
   const counters = [...root.querySelectorAll("[data-count]")].map((el) => ({ el, to: +el.dataset.count, last: -1 }));
 
@@ -868,6 +898,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   undo.push(() => window.removeEventListener("resize", resize));
   resize();
   document.fonts.ready.then(measure);
+  await breathe();
 
   const bg = new THREE.Color(), ink = new THREE.Color();
   const rootStyle = root.style;
@@ -1087,7 +1118,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
       byKey.set(k, twin);
       twins.push(twin);
     }
-    return only([...byKey.values()]);
+    return [...byKey.values()];
   };
   const target = new THREE.WebGLRenderTarget(1, 1);
   const probe = new THREE.Mesh(new THREE.PlaneGeometry(), clipped(new THREE.RawShaderMaterial({
@@ -1101,20 +1132,39 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
     renderer.setRenderTarget(null);
     return done;
   };
-  await Promise.all([...compileInto(null, only(plain)), ...compileInto(target, depthTwins(plain), probeScene)]);
+  // A few objects a frame: three writes out every new program of a compile()
+  // in one go, and all the plain parts at once held a frame for 50-90 ms.
+  // Nothing draws in between, so the clipping state holds. A plain frame, not
+  // breathe(): cancelling there would dispose the renderer under compiles still
+  // polling it; the bail() after they all finish handles a cancel instead.
+  const compileSliced = async (rt, list) => {
+    const done = [];
+    for (let i = 0; i < list.length; i += 4) {
+      done.push(...compileInto(rt, only(list.slice(i, i + 4))));
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+    }
+    return done;
+  };
+  await Promise.all([...await compileSliced(null, plain), ...await compileSliced(target, depthTwins(plain)), ...compileInto(target, probeScene)]);
   bail();
   renderer.setRenderTarget(target);
   renderer.render(probeScene, camera);
   renderer.setRenderTarget(null);
-  await Promise.all([...compileInto(null, only(cut)), ...compileInto(target, depthTwins(cut))]);
+  await Promise.all([...await compileSliced(null, cut), ...await compileSliced(target, depthTwins(cut))]);
   bail();
 
   const parts = [...model.children.flatMap((g) => g.children), ...scene.children.filter((o) => o !== model && !o.isLight)];
+  // Into a quarter-size canvas: these draws are for the shaders, not the
+  // pixels. At full size (4x MSAA) they queued behind the page's own painting
+  // while the visitor scrolled, holding a frame for up to ~130 ms each; at
+  // 16x9 Chrome waited out each first draw instead (~90 ms).
+  renderer.setSize(Math.ceil(W / 4), Math.ceil(H / 4), false);
   for (const part of parts) {
     for (const o of parts) o.visible = o === part;
     renderer.render(scene, camera);
     await breathe();
   }
+  renderer.setSize(W, H, false);
   for (const m of [...twins.map((t) => t.material), probe.material, probe.geometry, target]) m.dispose();
   for (const o of parts) o.visible = true;
   removeEventListener("scroll", onScroll);
