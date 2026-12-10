@@ -5,6 +5,7 @@
 // smooth scrolling and keeps ScrollTrigger in step with it.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { shapes } from "./hxShapes.js";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -15,7 +16,7 @@ gsap.registerPlugin(ScrollTrigger);
 // scrollTo(y): smooth scroll for the chapter rail.
 // onReady(): first frame is on screen.
 // Throws if WebGL is unavailable; the caller falls back to plain text.
-export async function mountExchanger(root, { labelText, scrollTo, onReady, isCancelled }) {
+export async function mountExchanger(root, { context, labelText, scrollTo, onReady, isCancelled }) {
   const canvas = root.querySelector("canvas");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -66,8 +67,11 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   }).then(bail);
 
   // ---------------------------------------------------------------- renderer
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true, powerPreference: "high-performance" });
   undo.push(() => { renderer.dispose(); renderer.forceContextLoss(); });
+  // Its error checks ask the GPU for each shader's log on first use, a
+  // round trip that waits behind whatever the GPU is busy with.
+  renderer.debug.checkShaderErrors = false;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
@@ -126,9 +130,12 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   const pmrem = new THREE.PMREMGenerator(renderer);
   renderer.setRenderTarget(studioTarget);
   const compiling = [renderer.compileAsync(studio, camera)];
+  renderer.setRenderTarget(null);
+  await breathe();
   // ponytail: its blur shader only exists inside fromScene(), so this takes
   // three r170's own steps to it (internals; skipped if an upgrade drops them,
   // and fromScene() then compiles it on the spot again). fromScene() reuses it.
+  renderer.setRenderTarget(studioTarget);
   if (pmrem._allocateTargets && pmrem._setSize) {
     pmrem._setSize(256);
     pmrem._allocateTargets().dispose();
@@ -138,7 +145,30 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   await Promise.all(compiling);
   studioTarget.dispose();
   await breathe();
-  scene.environment = pmrem.fromScene(studio, 0.035).texture;
+  // fromScene(studio, 0.035), a few draws a slice: in one go it held a frame
+  // for ~28 ms. Its blur passes are recorded, then replayed in the same order.
+  // ponytail: r170 internals again; plain fromScene() if an upgrade drops them.
+  let envTarget;
+  if (pmrem._setSize && pmrem._allocateTargets && pmrem._sceneToCubeUV && pmrem._blur && pmrem._applyPMREM && pmrem._cleanup) {
+    pmrem._setSize(256);
+    envTarget = pmrem._allocateTargets();
+    envTarget.depthBuffer = true;
+    pmrem._sceneToCubeUV(studio, 0.1, 100, envTarget);
+    await breathe();
+    pmrem._blur(envTarget, 0, 0, 0.035);
+    const blurs = [];
+    pmrem._blur = (...args) => blurs.push(args);
+    pmrem._applyPMREM(envTarget);
+    delete pmrem._blur;
+    for (let i = 0; i < blurs.length; i++) {
+      if (i % 3 === 0) await breathe();
+      renderer.autoClear = false; // as _applyPMREM() has it
+      pmrem._blur(...blurs[i]);
+      renderer.autoClear = true;
+    }
+    pmrem._cleanup(envTarget);
+  } else envTarget = pmrem.fromScene(studio, 0.035);
+  scene.environment = envTarget.texture;
   pmrem.dispose();
   studio.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
   await breathe();
@@ -158,55 +188,72 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   scene.add(rimWarm, rimCool);
 
   // ------------------------------------------------------------- textures
-  function canvasTexture(w, h, draw, repeat = [1, 1]) {
-    const c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    draw(c.getContext("2d"), w, h);
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  // Drawn into plain pixel arrays, not 2D canvases: the GPU paints a canvas
+  // in one go when it is first uploaded (~80 ms for the grain), which held
+  // the frames of whatever was moving on screen.
+  // pixels(w, h, rgba): w x h of one opaque colour, as 0xAABBGGRR (little-endian).
+  const pixels = (w, h, rgba) => {
+    const d = new Uint8ClampedArray(w * h * 4);
+    new Uint32Array(d.buffer).fill(rgba);
+    return d;
+  };
+  // fillRect(x, y, rw, rh) of grey v at opacity a, anti-aliased the way a
+  // canvas does it: each pixel blends by how much of it the rectangle covers.
+  // Rows are top-down like a canvas's; the array is stored bottom-up, as a
+  // canvas texture was uploaded (flipY).
+  function rect(d, w, h, x, y, rw, rh, v, a = 1) {
+    const x1 = Math.min(w, x + rw), y1 = Math.min(h, y + rh);
+    for (let py = Math.max(0, Math.floor(y)); py < y1; py++) {
+      const ay = a * (Math.min(py + 1, y + rh) - Math.max(py, y));
+      for (let px = Math.max(0, Math.floor(x)); px < x1; px++) {
+        const k = ay * (Math.min(px + 1, x + rw) - Math.max(px, x)), i = ((h - 1 - py) * w + px) * 4;
+        d[i] = d[i + 1] = d[i + 2] = d[i] + (v - d[i]) * k;
+      }
+    }
+  }
+  function texture(d, w, h, repeat = [1, 1]) {
+    const t = new THREE.DataTexture(d, w, h);
+    Object.assign(t, {
+      wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: maxAniso,
+      magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, needsUpdate: true,
+    });
     t.repeat.set(...repeat);
-    t.anisotropy = maxAniso;
     return t;
   }
+  // Greys by distance from the centre, as a radial gradient: stops [[t, v]], t = distance / r.
+  const radial = (stops, t) => {
+    let i = 1;
+    while (i < stops.length - 1 && t > stops[i][0]) i++;
+    const [t0, v0] = stops[i - 1], [t1, v1] = stops[i];
+    return v0 + (v1 - v0) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+  };
   // Brushed finish: a roughness map that varies across the grain only.
-  const brushed = canvasTexture(1024, 4, (g) => {
+  const brushed = (() => {
+    const d = pixels(1024, 4, 0xff000000);
     let v = 90;
     for (let x = 0; x < 1024; x++) {
       v = Math.min(118, Math.max(62, v + (rand() - 0.5) * 22));
-      g.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`;
-      g.fillRect(x, 0, 1, 4);
+      rect(d, 1024, 4, x, 0, 1, 4, v | 0);
     }
-  }, [4, 1]);
+    return texture(d, 1024, 4, [4, 1]);
+  })();
   await breathe();
   // Graphite grain: fine speckle, used for both roughness and bump.
-  const grainCanvas = document.createElement("canvas");
-  grainCanvas.width = grainCanvas.height = 512;
-  {
-    const g = grainCanvas.getContext("2d");
-    g.fillStyle = "#808080";
-    g.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 30000; i++) {
-      const v = (95 + rand() * 70) | 0, s = 0.8 + rand() * 2.2;
-      g.fillStyle = `rgba(${v},${v},${v},0.5)`;
-      g.fillRect(rand() * 512, rand() * 512, s, s);
-      if (i % 5000 === 4999) await breathe(); // 30k specks took ~55 ms in one go
-    }
+  const grainPixels = pixels(512, 512, 0xff808080);
+  for (let i = 0; i < 30000; i++) {
+    const v = (95 + rand() * 70) | 0, s = 0.8 + rand() * 2.2;
+    rect(grainPixels, 512, 512, rand() * 512, rand() * 512, s, s, v, 0.5);
+    if (i % 10000 === 9999) await breathe();
   }
-  const grain = (rx, ry) => {
-    const t = new THREE.CanvasTexture(grainCanvas);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(rx, ry);
-    t.anisotropy = maxAniso;
-    return t;
-  };
-  const dotSprite = canvasTexture(64, 64, (g) => {
-    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    r.addColorStop(0, "rgba(255,255,255,1)");
-    r.addColorStop(0.3, "rgba(255,255,255,0.55)");
-    r.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = r;
-    g.fillRect(0, 0, 64, 64);
-  });
+  const grainTexture = texture(grainPixels, 512, 512);
+  const grain = (rx, ry) => { const t = grainTexture.clone(); t.repeat.set(rx, ry); return t; }; // one upload
+  const dotSprite = (() => {
+    const d = pixels(64, 64, 0xffffffff);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      d[(y * 64 + x) * 4 + 3] = radial([[0, 255], [0.3, 140.25], [1, 0]], Math.hypot(x + 0.5 - 32, y + 0.5 - 32) / 32);
+    }
+    return texture(d, 64, 64);
+  })();
 
   await breathe();
   // ------------------------------------------------------------ materials
@@ -316,6 +363,26 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   }
   const BAFFLES = [-2, -1, 0, 1, 2];   // first window at the bottom, then alternating
   const CHORD = 0.2858;                // between two tube rows, so no tube straddles it
+  // The tube sheet and baffles (hxShapes.js), on a worker thread: triangulating
+  // their ~100 holes took 12-23 ms a slice, enough to hold a frame of the intro.
+  const holeyShapes = new Promise((resolve) => {
+    const job = { tubes, RF, RT, CHORD, depth: TS1 - TS0 };
+    const here = () => resolve(shapes(job)); // no worker: on the main thread, as before
+    try {
+      const w = new Worker(new URL("./hxShapes.worker.js", import.meta.url), { type: "module" });
+      undo.push(() => w.terminate());
+      w.onerror = () => { w.terminate(); here(); };
+      w.onmessage = ({ data }) => {
+        w.terminate();
+        resolve(Object.fromEntries(Object.entries(data).map(([name, attrs]) => {
+          const g = new THREE.BufferGeometry();
+          for (const [key, a] of Object.entries(attrs)) g.setAttribute(key, new THREE.BufferAttribute(a, key === "uv" ? 2 : 3));
+          return [name, g];
+        })));
+      };
+      w.postMessage(job);
+    } catch { here(); }
+  });
 
   const model = new THREE.Group();
   const gBase = new THREE.Group(), gShell = new THREE.Group(), gBundle = new THREE.Group();
@@ -381,7 +448,10 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   async function drawNameplate() {
     const c = document.createElement("canvas");
     c.width = 1600; c.height = 675;
-    const g = c.getContext("2d");
+    // Painted on the CPU, a part a slice (getImageData paints what is drawn so
+    // far). On the GPU, it was painted in one go when first uploaded.
+    const g = c.getContext("2d", { willReadFrequently: true, alpha: false });
+    const paint = () => { g.getImageData(0, 0, 1, 1); return breathe(); };
     const bg = g.createLinearGradient(0, 0, 0, c.height);
     bg.addColorStop(0, "#eceef0");
     bg.addColorStop(1, "#c4c8cc");
@@ -391,6 +461,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
       g.fillStyle = `rgba(${rand() > 0.5 ? "255,255,255" : "0,0,0"},${rand() * 0.06})`;
       g.fillRect(0, y, c.width, 2);
     }
+    await paint();
     g.strokeStyle = "#1d1f22";
     g.lineWidth = 7;
     g.strokeRect(34, 34, c.width - 68, c.height - 68);
@@ -401,12 +472,14 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
       g.fillStyle = rv;
       g.beginPath(); g.arc(x, y, 16, 0, Math.PI * 2); g.fill();
     }
+    await paint();
     const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
     try {
       const [orb, ink] = await Promise.all([load("/jupiter-mark-orb.webp"), load("/jupiter-mark-ink.webp")]);
       g.drawImage(orb, 110, 120, 296, 170);
       g.drawImage(ink, 110, 120, 296, 170);
     } catch { /* the plate still reads without the mark */ }
+    await paint();
     await Promise.all(["600 60px Switzer", "500 34px Switzer"].map((f) => document.fonts.load(f)));
     g.fillStyle = "#15161a";
     if ("letterSpacing" in g) g.letterSpacing = "6px";
@@ -442,25 +515,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   nozzle(3.42, "axial", gChannelR);  // tube side out
 
   // --- tube bundle: graphite tube sheets, graphite tubes, baffles
-  // A tube's hole, clockwise like absarc(..., true), with 28 sides like the
-  // tube through it. absarc gives a hole 2 x curveSegments points: 80 each,
-  // ~4,700 for the tube sheet, whose triangulation then held a frame for
-  // 60-70 ms, mid-scroll if the visitor was moving.
-  const hole = (x, y, r) => new THREE.Path(Array.from({ length: 28 }, (_, i) => {
-    const a = (-i / 28) * Math.PI * 2;
-    return new THREE.Vector2(x + r * Math.cos(a), y + r * Math.sin(a));
-  }));
-  function tubeSheetGeo() {
-    const s = new THREE.Shape();
-    s.absarc(0, 0, RF, 0, Math.PI * 2, false);
-    for (const [y, z] of tubes) s.holes.push(hole(-z, y, RT + 0.003));
-    const g = new THREE.ExtrudeGeometry(s, { depth: TS1 - TS0, bevelEnabled: false, curveSegments: 40 });
-    g.rotateY(Math.PI / 2);
-    return g;
-  }
-  await breathe();
-  const sheetGeo = tubeSheetGeo();
-  await breathe();
+  const { sheet: sheetGeo, top: baffleTop, bottom: baffleBottom } = await holeyShapes;
   gBundle.add(mesh(sheetGeo.clone().translate(-TS1, 0, 0), mats.graphite));
   gBundle.add(mesh(sheetGeo.translate(TS0, 0, 0), mats.graphite));
 
@@ -483,22 +538,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
     }
   }
 
-  function baffleGeo(windowTop) {
-    const Rb = 0.515, a = Math.asin(CHORD / Rb);
-    const s = new THREE.Shape();
-    if (windowTop) s.absarc(0, 0, Rb, a, Math.PI - a, true);   // keeps y < CHORD
-    else s.absarc(0, 0, Rb, -a, Math.PI + a, false);            // keeps y > -CHORD
-    s.closePath();
-    for (const [y, z] of tubes) if (windowTop ? y < CHORD : y > -CHORD) s.holes.push(hole(-z, y, RT + 0.005));
-    const g = new THREE.ExtrudeGeometry(s, { depth: 0.022, bevelEnabled: false, curveSegments: 28 });
-    g.translate(0, 0, -0.011);
-    g.rotateY(Math.PI / 2);
-    return g;
-  }
   await breathe();
-  const baffleTop = baffleGeo(true);
-  await breathe();
-  const baffleBottom = baffleGeo(false);
   BAFFLES.forEach((x, i) => {
     const b = mesh(i % 2 ? baffleTop : baffleBottom, mats.baffle);
     b.position.x = x;
@@ -555,8 +595,8 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
     }
   }
   for (const g of [gShell, gChannel, gChannelR, gBundle, gBase]) {
-    flatten(g);
     await breathe();
+    flatten(g);
   }
 
   // --- floor: shadow catcher, contact shadow, and the site's + marks
@@ -571,15 +611,15 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
     new THREE.PlaneGeometry(8.2, 2.6),
     new THREE.MeshBasicMaterial({
       color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false, toneMapped: false,
-      alphaMap: canvasTexture(256, 128, (g, w, h) => {
-        const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-        r.addColorStop(0, "#fff");
-        r.addColorStop(0.55, "#666");
-        r.addColorStop(1, "#000");
-        g.setTransform(1, 0, 0, h / w, 0, 0); // squash the circle into an ellipse
-        g.fillStyle = r;
-        g.fillRect(0, 0, w, w);
-      }),
+      alphaMap: (() => {
+        const d = pixels(256, 128, 0xff000000);
+        for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) {
+          // a circle squashed into an ellipse
+          const v = radial([[0, 255], [0.55, 102], [1, 0]], Math.hypot(x + 0.5 - 128, (y + 0.5) * 2 - 128) / 128), i = (y * 256 + x) * 4;
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+        return texture(d, 256, 128);
+      })(),
     })
   );
   contact.rotation.x = -Math.PI / 2;
@@ -588,8 +628,12 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
 
   const plusMat = new THREE.MeshBasicMaterial({
     color: INK.clone(), transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false,
-    alphaMap: canvasTexture(2048, 2048, (g, w) => {
-      const cells = 26, step = w / cells;
+    // Still a canvas: ~800 solid rectangles are quick for the GPU to paint,
+    // while 2048 x 2048 pixels from an array took ~30 ms to upload.
+    alphaMap: (() => {
+      const w = 2048, cells = 26, step = w / cells, c = document.createElement("canvas");
+      c.width = c.height = w;
+      const g = c.getContext("2d");
       g.fillStyle = "#000";
       g.fillRect(0, 0, w, w);
       for (let i = 0; i < cells; i++) {
@@ -604,7 +648,11 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
           g.fillRect(cx - 1.5, cy - 9, 3, 18);
         }
       }
-    }),
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso;
+      return t;
+    })(),
   });
   const plusFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), plusMat);
   plusFloor.rotation.x = -Math.PI / 2;
@@ -713,6 +761,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
 
   // Tube side, one pass: in at the left channel's top nozzle, spread across
   // every tube, gather in the right channel, out of its axial nozzle.
+  await breathe();
   const tubeRoutes = [];
   for (const [y, z] of tubes) {
     tubeRoutes.push(route([
@@ -720,7 +769,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
       [-1.3, y, z], [0, y, z], [1.3, y, z], [2.78, y, z],
       [3.02, y * 0.6, z * 0.6], [3.3, 0, 0], [3.56, 0, 0], [3.85, 0, 0],
     ], 1400));
-    if (tubeRoutes.length % 10 === 0) await breathe();
+    if (tubeRoutes.length % 6 === 0) await breathe();
   }
   const tubeFlow = new Flow({ routes: tubeRoutes, per: 4, trail: 7, gap: 0.05, speed: 1.35, from: COLD, to: COLD_END, size: 0.13 });
 
@@ -831,7 +880,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   const cue = root.querySelector("[data-cue]");
 
   // ---------------------------------------------------------------- frame
-  let W = 0, H = 0, dpr = 0, portrait = false;
+  let W = 0, H = 0, dpr = 0, portrait = false, sized = false;
 
   // Where the copy is, for the framing and the callouts: each chapter's top
   // (portrait: the copy sits under the model), the copy column's right edge
@@ -886,8 +935,11 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
     // unchanged; resizing the canvas anyway reallocates it mid-scroll.
     if (w === W && h === H && d === dpr) return;
     W = w; H = h; dpr = d;
-    renderer.setPixelRatio(d); // a phone-size window can have a different density
-    renderer.setSize(W, H, false);
+    // Until the warm-up below sizes it, once: every resize waits on the GPU.
+    if (sized) {
+      renderer.setPixelRatio(d); // a phone-size window can have a different density
+      renderer.setSize(W, H, false);
+    }
     camera.aspect = W / H;
     portrait = matchMedia("(max-aspect-ratio: 9/10)").matches; // the copy layout's own test (index.css)
     camera.updateProjectionMatrix();
@@ -896,7 +948,13 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   }
   window.addEventListener("resize", resize);
   undo.push(() => window.removeEventListener("resize", resize));
+  await breathe();
   resize();
+  // Built under the intro, the stage loses the scrollbar's width when the
+  // intro lets the page scroll again, and no resize event says so.
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
+  undo.push(() => ro.disconnect());
   document.fonts.ready.then(measure);
   await breathe();
 
@@ -1074,6 +1132,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   }
 
   theme(0);
+  await breathe();
   await drawNameplate();
   bail();
   // Warm up before the section scrolls into view, so nothing compiles or
@@ -1132,15 +1191,15 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
     renderer.setRenderTarget(null);
     return done;
   };
-  // A few objects a frame: three writes out every new program of a compile()
-  // in one go, and all the plain parts at once held a frame for 50-90 ms.
+  // One object a frame: three writes out every new program of a compile() in
+  // one go, ~13 ms of JavaScript each; four a frame held frames for ~50 ms.
   // Nothing draws in between, so the clipping state holds. A plain frame, not
   // breathe(): cancelling there would dispose the renderer under compiles still
   // polling it; the bail() after they all finish handles a cancel instead.
   const compileSliced = async (rt, list) => {
     const done = [];
-    for (let i = 0; i < list.length; i += 4) {
-      done.push(...compileInto(rt, only(list.slice(i, i + 4))));
+    for (const o of list) {
+      done.push(...compileInto(rt, only([o])));
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
     }
     return done;
@@ -1158,13 +1217,14 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
   // pixels. At full size (4x MSAA) they queued behind the page's own painting
   // while the visitor scrolled, holding a frame for up to ~130 ms each; at
   // 16x9 Chrome waited out each first draw instead (~90 ms).
-  renderer.setSize(Math.ceil(W / 4), Math.ceil(H / 4), false);
+  renderer.setDrawingBufferSize(Math.ceil(W / 4), Math.ceil(H / 4), dpr);
   for (const part of parts) {
     for (const o of parts) o.visible = o === part;
     renderer.render(scene, camera);
     await breathe();
   }
   renderer.setSize(W, H, false);
+  sized = true;
   for (const m of [...twins.map((t) => t.material), probe.material, probe.geometry, target]) m.dispose();
   for (const o of parts) o.visible = true;
   removeEventListener("scroll", onScroll);
@@ -1179,6 +1239,7 @@ export async function mountExchanger(root, { labelText, scrollTo, onReady, isCan
     destroy() {
       gsap.ticker.remove(frame);
       io.disconnect();
+      ro.disconnect();
       window.removeEventListener("resize", resize);
       railButtons.forEach((b) => b.removeEventListener("click", goTo));
       st.kill();

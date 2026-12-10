@@ -142,13 +142,13 @@ export default function Services({ onViewChange, introDone }: { onViewChange?: (
 
   // three.js and the scene are built ahead of the visitor. With a mouse, 4+ CPU
   // threads and 8GB (a desktop or a decent laptop; not a 2-thread Celeron or a
-  // 4GB Pentium/Chromebook) that is 2s after the intro, during the hero's
-  // orbit draw-in: the build's slices are ~35ms at most on a desktop (they
-  // were up to ~140ms), at 60Hz the draw-in had 0-3 of ~100 frames late while
-  // it ran, and it is done (~2s) before anyone reaches the section. Built on
-  // the way down instead, its WebGL start-up met the pain-point and case
-  // cards' first paint and stalled with it, and a quick scroller got there
-  // before it was ready.
+  // 4GB Pentium/Chromebook) that is during the intro, while the page can't
+  // scroll yet: its slices are short enough (~15ms) to leave the intro's
+  // lines smooth, and it is done ~2s in. Started 2s after the intro, as it
+  // was, it held up frames of the hero's orbit draw-in, and a visitor who
+  // scrolled in its last ~2s met its WebGL warm-up, which stalled along with
+  // the pain-point and case cards' first paint. On a return to Home (no
+  // intro) it starts 2s in.
   // Elsewhere (touch, slower CPUs, Save-Data) it waits for the first quiet
   // moment (0.5s without a scroll, touch, key or mouse move) once the hero's
   // orbit has drawn itself in or the hero is scrolled away. The draw-in
@@ -160,13 +160,14 @@ export default function Services({ onViewChange, introDone }: { onViewChange?: (
   // from a tap they held that tap up. Someone who scrolls on without a pause
   // gets it once the section is 1200px away (2000px, on a 1080p screen, came
   // before the hero had even left the screen). Never before 2s after the intro
-  // (that froze the intro's lines) or in a hidden tab; with Save-Data on, not
-  // before the section is 2500px away.
+  // (on those CPUs its slices froze the intro's lines) or in a hidden tab; with
+  // Save-Data on, not before the section is 2500px away.
+  const introRef = useRef(introDone);
+  introRef.current = introDone;
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || !introDone) return;
-    let cancelled = false, started = false, poll = 0, last = performance.now();
-    const drawnIn = last + 9000;
+    if (!root) return;
+    let cancelled = false, started = false, poll = 0, last = performance.now(), from = 0;
     const eager = !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     const ACTIVITY = ["scroll", "wheel", "pointermove", "pointerdown", "keydown", "touchstart", "visibilitychange"];
     const poke = () => { last = performance.now(); };
@@ -174,7 +175,10 @@ export default function Services({ onViewChange, introDone }: { onViewChange?: (
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8; // Chromium only
     const desktop = eager && matchMedia("(pointer: fine)").matches && navigator.hardwareConcurrency >= 4 && memory >= 8;
     const check = () => {
-      const now = performance.now(), away = root.getBoundingClientRect().top - innerHeight;
+      const now = performance.now();
+      if (!from && introRef.current) from = now + 2000; // 2s after the intro (or the return to Home)
+      if (!from || now < from) { poll = window.setTimeout(check, 250); return; }
+      const drawnIn = from + 7000, away = root.getBoundingClientRect().top - innerHeight;
       const settled = now > drawnIn || scrollY > innerHeight * 0.75;
       // Short screens start within 1200px: there it waits for a scroll or the draw-in.
       const due = away < 1200 && (scrollY > 0 || now > drawnIn);
@@ -186,7 +190,7 @@ export default function Services({ onViewChange, introDone }: { onViewChange?: (
       clearTimeout(poll);
       ACTIVITY.forEach((t) => removeEventListener(t, poke));
     };
-    const start = async () => {
+    const start = async (context?: WebGL2RenderingContext | null) => {
       if (started || cancelled) return;
       started = true;
       stop();
@@ -195,6 +199,7 @@ export default function Services({ onViewChange, introDone }: { onViewChange?: (
         if (cancelled) return;
         const labels = labelsRef.current;
         const exchanger: Exchanger = await mountExchanger(root, {
+          context,
           labelText: labels,
           scrollTo,
           onReady: () => setReady(true),
@@ -212,15 +217,18 @@ export default function Services({ onViewChange, introDone }: { onViewChange?: (
         setFailed(true);
       }
     };
-    const wait = setTimeout(check, 2000);
+    // Its WebGL context is made now, while the intro is still black: made in the
+    // build, it held one of the intro's frames for 15-50 ms. three.js's own
+    // settings, bar the GPU preference, are WebGL's defaults.
+    if (desktop && !introRef.current && !document.hidden) start(root.querySelector("canvas")!.getContext("webgl2", { powerPreference: "high-performance" }));
+    else check();
     return () => {
       cancelled = true;
-      clearTimeout(wait);
       stop();
       exchangerRef.current?.destroy();
       exchangerRef.current = null;
     };
-  }, [introDone]);
+  }, []);
 
   useEffect(() => {
     exchangerRef.current?.setLabels(c.labels);

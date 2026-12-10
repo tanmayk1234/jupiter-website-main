@@ -29,6 +29,7 @@ const IntroLoader = React.memo(function IntroLoader({ onHeroStart, onComplete }:
   const stageRef = useRef<HTMLDivElement>(null);
   const [comp, setComp] = useState<Comp | null>(null);
   const [lottieReady, setLottieReady] = useState(false);
+  const [warm, setWarm] = useState(false);
   
   // Keep stable references
   const onHeroStartRef = useRef(onHeroStart);
@@ -88,6 +89,35 @@ const IntroLoader = React.memo(function IntroLoader({ onHeroStart, onComplete }:
       ref={containerRef} 
       className={`fixed inset-0 z-[9999] transition-colors duration-500 ${lottieReady ? 'bg-transparent' : 'bg-black md:bg-[#050505]'} pointer-events-none`}
     >
+      {/* GPU warm-up, under the intro's black while it holds still: one of the
+          pain-point dark card and one product card (Cases), same classes. The
+          browser builds a GPU program the first time it paints each kind of
+          thing (a gradient in a rounded clip, the drop-shadow blur, an outlined
+          path), and building these on first sight of the cards held the scroll
+          for 100-450 ms on a first visit. The orb stands in for the product
+          photo: any image takes the same programs, and it is already loaded.
+          Sizes don't matter to the programs; small keeps the image from ever
+          counting as the page's largest paint.
+          ponytail: copies of those cards' classes; if they change, change these. */}
+      {warm && (
+        <div aria-hidden="true" className="absolute left-0 top-0 flex gap-6">
+          <div className="bg-gradient-to-b from-[#141416] to-[#0A0A0B] rounded-br-2xl border border-white/10 relative overflow-hidden w-[120px] h-[120px]">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.03),transparent_50%)]" />
+            <div className="absolute -right-16 -top-16 w-52 h-52 opacity-[0.08]">
+              <svg viewBox="0 0 100 100" fill="none" className="w-full h-full text-white">
+                <ellipse cx="50" cy="50" rx="45" ry="18" stroke="currentColor" strokeWidth="0.8" transform="rotate(-25 50 50)" />
+              </svg>
+            </div>
+            <div className="w-10 h-10 bg-white/5 border border-white/10 rounded-xl" />
+          </div>
+          <div className="w-[64px] h-[96px] rounded-xl overflow-hidden flex flex-col">
+            <div className="flex-1 overflow-hidden relative bg-gradient-to-b from-white to-[#EEEEE8] p-2">
+              <img src="/jupiter-mark-orb.webp" alt="" className="w-full h-full object-contain drop-shadow-lg" />
+            </div>
+            <div className="h-4 bg-black" />
+          </div>
+        </div>
+      )}
       <div className="absolute inset-0 flex items-center justify-center">
         {/* Sets how big the drawing is: full width by 150vh (175vw wide on phones, where shrink-0 stops it shrinking); fillScreen makes it cover the screen */}
         <div ref={stageRef} className="w-full h-[150vh] max-md:w-[175vw] max-md:shrink-0 flex items-center justify-center">
@@ -102,6 +132,10 @@ const IntroLoader = React.memo(function IntroLoader({ onHeroStart, onComplete }:
               setTimeout(() => {
                 onHeroStartRef.current();
               }, 2000); // 2s after start
+              // The intro holds still from ~1.5s (text typed) to ~2.4s (lines
+              // collapse); a cold browser can take ~0.8s over this.
+              setTimeout(() => setWarm(true), 1500);
+              setTimeout(() => setWarm(false), 2300);
             }}
             onComplete={finish}
             // A lottie that fails to load or decode never plays and never
